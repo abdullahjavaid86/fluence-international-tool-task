@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
+import { Show, SignInButton, UserButton } from "@clerk/nextjs";
 import { APP_NAME } from "@constants/app";
 import { COPY } from "@constants/copy";
 import { ADMIN_LINK, NAV_LINKS, PAGES } from "@constants/nav";
@@ -22,7 +22,7 @@ export const Header = () => {
         <Link href={PAGES.home} className="font-display text-xl font-extrabold tracking-tight">
           {APP_NAME}
         </Link>
-        <SignedIn>
+        <Show when="signed-in">
           <nav className="flex flex-1 flex-wrap gap-1 text-sm">
             {links.map((link) => (
               <Link
@@ -36,13 +36,13 @@ export const Header = () => {
           </nav>
           <NotificationBell />
           <UserButton />
-        </SignedIn>
-        <SignedOut>
+        </Show>
+        <Show when="signed-out">
           <div className="flex-1" />
           <SignInButton mode="modal">
             <Button>{COPY.signInCta}</Button>
           </SignInButton>
-        </SignedOut>
+        </Show>
       </div>
     </header>
   );

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useQuery } from "convex/react";
-import { SignedIn, SignedOut, SignInButton } from "@clerk/nextjs";
+import { Show, SignInButton } from "@clerk/nextjs";
 import { api } from "@convex/_generated/api";
 import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE } from "@constants/app";
 import { COPY } from "@constants/copy";
@@ -27,21 +27,21 @@ export const Hero = () => {
           </p>
         )}
         <div>
-          <SignedOut>
+          <Show when="signed-out">
             <SignInButton mode="modal">
               <Button variant="accent" className="px-6 py-3 text-base">
                 {COPY.signInCta}
               </Button>
             </SignInButton>
-          </SignedOut>
-          <SignedIn>
+          </Show>
+          <Show when="signed-in">
             <Link
               href={PAGES.tools}
               className="inline-block rounded-md bg-hazard px-6 py-3 font-semibold"
             >
               {COPY.browseCta}
             </Link>
-          </SignedIn>
+          </Show>
         </div>
       </div>
     </section>
