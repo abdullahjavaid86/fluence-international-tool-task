@@ -14,7 +14,7 @@ import { RequestLoanForm } from "./RequestLoanForm";
 import { Modal } from "../molecules/Modal";
 import { RichText } from "../atoms/RichText";
 
-type Tool = FunctionReturnType<typeof api.tools.listAll>[number];
+type Tool = FunctionReturnType<typeof api.tools.listAll>["page"][number];
 
 export const BrowseToolCard = ({ tool }: { tool: Tool }) => {
   const [requesting, setRequesting] = useState(false);

@@ -9,11 +9,11 @@ import { LoanActions } from "./LoanActions";
 import { RichText } from "../atoms/RichText";
 import { LoanDetails } from "../molecules/LoanDetails";
 
-export type Loan = FunctionReturnType<typeof api.loans.incoming>[number];
+export type Loan = FunctionReturnType<typeof api.loans.incoming>["page"][number];
 export type Side = "borrower" | "lender" | "admin";
 
 export const LoanCard = ({ loan, side }: { loan: Loan; side: Side }) => (
-  <article className="flex flex-col gap-3 rounded-lg border border-line bg-panel p-4">
+  <article className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-5 shadow-sm">
     <div className="flex flex-wrap items-baseline justify-between gap-2">
       <h3 className="font-display text-lg font-bold">
         <RichText text={loan.toolName} />

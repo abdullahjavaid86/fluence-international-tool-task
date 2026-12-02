@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { pagedArgs } from "./lib/validators";
 import { platformFeedback, submitBorrowerReview, submitLoanReview } from "./services/reviews";
 import { platformRating } from "./services/ratings";
 
@@ -17,4 +18,4 @@ export const reviewBorrower = mutation({
 
 export const platformSummary = query({ args: {}, handler: platformRating });
 
-export const platformNotes = query({ args: {}, handler: platformFeedback });
+export const platformNotes = query({ args: pagedArgs, handler: platformFeedback });

@@ -19,17 +19,17 @@ import { getUser } from "../repositories/users";
 import {
   getLoan,
   insertLoan,
-  listAllLoans,
-  listLoansByBorrower,
-  listLoansByLender,
   listLoansByStatus,
   listLoansForTool,
   setLenderNote,
   setLoanStatus,
+  pageLoans,
 } from "../repositories/loans";
 import { emitLoanEvent, firstName, reminderKeyFor, type LoanEvent } from "./automation";
 import { findEventByKey, listEventsForLoan } from "../repositories/automationEvents";
 import { isToolOut, requireTool } from "./shared";
+import { mapPage, searchTerm, type PagedArgs } from "../lib/paging";
+import { loanSearchText } from "./searchText";
 import { borrowerRating } from "./ratings";
 import { findBorrowerReview, findLoanReview } from "../repositories/reviews";
 
@@ -103,9 +103,6 @@ const describeLoan = async (ctx: QueryCtx, loan: Loan) => {
   };
 };
 
-const describeAll = (ctx: QueryCtx, loans: Loan[]) =>
-  Promise.all(loans.map((loan) => describeLoan(ctx, loan)));
-
 const findApprovedClash = async (ctx: QueryCtx, range: Range & { toolId: Id<"tools"> }) =>
   (await listLoansForTool(ctx, range.toolId)).find(
     (other) => isApproved(other) && overlaps(other, range),
@@ -127,6 +124,11 @@ export const requestLoan = async (ctx: MutationCtx, { note = "", ...args }: Loan
     borrowerId: user._id,
     lenderId: tool.ownerId,
     status: LOAN_STATUS.pending,
+    searchText: await loanSearchText(ctx, {
+      ...args,
+      borrowerId: user._id,
+      lenderId: tool.ownerId,
+    }),
   });
   await emitLoanEvent(ctx, id, LOAN_EVENT.requested);
   return id;
@@ -170,15 +172,24 @@ export const cancelLoansForTool = async (
     await moveLoan(ctx, loan, LOAN_STATUS.cancelled, LOAN_EVENT.toolRemoved);
 };
 
-export const borrowerLoans = async (ctx: QueryCtx) =>
-  describeAll(ctx, await listLoansByBorrower(ctx, (await requireUser(ctx))._id));
+const describePage = async (
+  ctx: QueryCtx,
+  side: Parameters<typeof pageLoans>[1],
+  args: PagedArgs,
+) =>
+  mapPage(await pageLoans(ctx, side, searchTerm(args.search), args.paginationOpts), (loan) =>
+    describeLoan(ctx, loan),
+  );
 
-export const lenderLoans = async (ctx: QueryCtx) =>
-  describeAll(ctx, await listLoansByLender(ctx, (await requireUser(ctx))._id));
+export const borrowerLoans = async (ctx: QueryCtx, args: PagedArgs) =>
+  describePage(ctx, { borrowerId: (await requireUser(ctx))._id }, args);
 
-export const everyLoan = async (ctx: QueryCtx) => {
+export const lenderLoans = async (ctx: QueryCtx, args: PagedArgs) =>
+  describePage(ctx, { lenderId: (await requireUser(ctx))._id }, args);
+
+export const everyLoan = async (ctx: QueryCtx, args: PagedArgs) => {
   await requireAdmin(ctx);
-  return describeAll(ctx, await listAllLoans(ctx));
+  return describePage(ctx, {}, args);
 };
 
 const remindedToday = async (ctx: QueryCtx, loan: Loan) =>

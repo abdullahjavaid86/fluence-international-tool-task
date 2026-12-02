@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { api, internal } from "./_generated/api";
-import { asUser, setup } from "./test.helpers";
+import { ALL, asUser, setup } from "./test.helpers";
 import { ROLE } from "../constants/roles";
 import { AUTOMATION_KIND, AUTOMATION_STATUS } from "../constants/automation";
 
@@ -25,7 +25,7 @@ test("admin marks a lender as trusted and it shows on listings", async () => {
   const admin = await asUser(t, "Ada", ROLE.admin);
   await sam.as.mutation(api.tools.create, drill);
   await admin.as.mutation(api.admin.setTrustedLender, { userId: sam.id, value: true });
-  const [tool] = await admin.as.query(api.tools.listAll, {});
+  const [tool] = (await admin.as.query(api.tools.listAll, ALL)).page;
   expect(tool?.isTrustedLender).toBe(true);
 });
 
@@ -33,7 +33,7 @@ test("admin lists members without auth ids", async () => {
   const t = setup();
   await asUser(t);
   const admin = await asUser(t, "Ada", ROLE.admin);
-  const members = await admin.as.query(api.admin.members, {});
+  const members = (await admin.as.query(api.admin.members, ALL)).page;
   expect(members).toHaveLength(2);
   expect(Object.keys(members[0] ?? {}).toSorted()).toEqual([
     "_id",
@@ -49,10 +49,10 @@ test("admin lists all listings with owner names", async () => {
   const sam = await asUser(t);
   const admin = await asUser(t, "Ada", ROLE.admin);
   await sam.as.mutation(api.tools.create, drill);
-  expect(await admin.as.query(api.admin.listings, {})).toMatchObject([
+  expect((await admin.as.query(api.admin.listings, ALL)).page).toMatchObject([
     { name: "Drill", ownerName: "Sam" },
   ]);
-  await expect(sam.as.query(api.admin.listings, {})).rejects.toThrow("Only admins");
+  await expect(sam.as.query(api.admin.listings, ALL)).rejects.toThrow("Only admins");
 });
 
 test("admin sees automation failures", async () => {
@@ -64,7 +64,7 @@ test("admin sees automation failures", async () => {
     detail: "Overdue reminders: SMTP down",
     eventKey: "workflow:1",
   });
-  expect(await admin.as.query(api.admin.failures, {})).toMatchObject([
+  expect((await admin.as.query(api.admin.failures, ALL)).page).toMatchObject([
     { detail: "Overdue reminders: SMTP down" },
   ]);
 });

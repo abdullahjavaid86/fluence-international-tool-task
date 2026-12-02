@@ -11,9 +11,11 @@ export default defineSchema({
     name: v.string(),
     role: literals(ROLES),
     isTrustedLender: v.boolean(),
+    searchText: v.optional(v.string()),
   })
     .index("by_clerkId", ["clerkId"])
-    .index("by_email", ["email"]),
+    .index("by_email", ["email"])
+    .searchIndex("search_text", { searchField: "searchText" }),
 
   tools: defineTable({
     ownerId: v.id("users"),
@@ -21,7 +23,8 @@ export default defineSchema({
     deletedAt: v.optional(v.number()),
   })
     .index("by_owner", ["ownerId"])
-    .index("by_category", ["category"]),
+    .index("by_category", ["category"])
+    .searchIndex("search_name", { searchField: "name", filterFields: ["category", "ownerId"] }),
 
   loans: defineTable({
     toolId: v.id("tools"),
@@ -34,11 +37,16 @@ export default defineSchema({
     address: v.optional(v.string()),
     borrowerNote: v.optional(v.string()),
     lenderNote: v.optional(v.string()),
+    searchText: v.optional(v.string()),
   })
     .index("by_tool", ["toolId"])
     .index("by_borrower", ["borrowerId"])
     .index("by_lender", ["lenderId"])
-    .index("by_status", ["status"]),
+    .index("by_status", ["status"])
+    .searchIndex("search_text", {
+      searchField: "searchText",
+      filterFields: ["borrowerId", "lenderId"],
+    }),
 
   notifications: defineTable({
     userId: v.id("users"),
@@ -55,7 +63,8 @@ export default defineSchema({
   automationEvents: defineTable(automationEventFields)
     .index("by_loan", ["loanId"])
     .index("by_eventKey", ["eventKey"])
-    .index("by_status", ["status"]),
+    .index("by_status", ["status"])
+    .searchIndex("search_detail", { searchField: "detail", filterFields: ["status"] }),
 
   loanReviews: defineTable({
     loanId: v.id("loans"),
@@ -71,7 +80,8 @@ export default defineSchema({
   })
     .index("by_loan", ["loanId"])
     .index("by_tool", ["toolId"])
-    .index("by_lender", ["lenderId"]),
+    .index("by_lender", ["lenderId"])
+    .searchIndex("search_platform_note", { searchField: "platformNote" }),
 
   borrowerReviews: defineTable({
     loanId: v.id("loans"),

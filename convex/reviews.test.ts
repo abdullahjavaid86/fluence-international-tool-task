@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { api } from "./_generated/api";
-import { asUser, setup } from "./test.helpers";
+import { ALL, asUser, setup } from "./test.helpers";
 import { ROLE } from "../constants/roles";
 
 const drill = {
@@ -61,7 +61,7 @@ test("lender reviews borrower once", async () => {
   await expect(
     lender.as.mutation(api.reviews.reviewBorrower, { loanId, ...rate(4) }),
   ).rejects.toThrow("already");
-  const [loan] = await lender.as.query(api.loans.incoming, {});
+  const [loan] = (await lender.as.query(api.loans.incoming, ALL)).page;
   expect(loan).toMatchObject({ borrowerRating: { average: 4, count: 1 }, hasBorrowerReview: true });
 });
 
@@ -84,7 +84,7 @@ test("averages appear on public list without notes", async () => {
     tool: { stars: 3, note: "Dusty" },
     platform: { stars: 4, note: "Neat" },
   });
-  const [tool] = await t.query(api.tools.listPublic, {});
+  const [tool] = (await t.query(api.tools.listPublic, ALL)).page;
   expect(tool).toMatchObject({
     toolRating: { average: 3, count: 1 },
     lenderRating: { average: 5, count: 1 },
@@ -100,9 +100,9 @@ test("platform notes are admin only", async () => {
     ...full(),
     platform: { stars: 4, note: "Neat" },
   });
-  await expect(borrower.as.query(api.reviews.platformNotes, {})).rejects.toThrow("Only admins");
+  await expect(borrower.as.query(api.reviews.platformNotes, ALL)).rejects.toThrow("Only admins");
   const admin = await asUser(t, "Ada", ROLE.admin);
-  expect(await admin.as.query(api.reviews.platformNotes, {})).toMatchObject([
+  expect((await admin.as.query(api.reviews.platformNotes, ALL)).page).toMatchObject([
     { stars: 4, note: "Neat" },
   ]);
 });

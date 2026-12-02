@@ -11,7 +11,8 @@ import { getUser } from "../repositories/users";
 import { cancelLoansForTool } from "./loans";
 import { futureApprovedBookings, isToolOut, requireTool } from "./shared";
 import { lenderRating, toolRating } from "./ratings";
-import { insertTool, listActiveTools, listToolsByOwner, patchTool } from "../repositories/tools";
+import { insertTool, pageActiveTools, patchTool } from "../repositories/tools";
+import { mapPage, searchTerm, type PagedArgs } from "../lib/paging";
 
 type ToolInput = Pick<Doc<"tools">, "name" | "category" | "condition" | "description">;
 
@@ -42,40 +43,50 @@ const ratingsFor = async (ctx: QueryCtx, tool: Doc<"tools">) => ({
   lenderRating: await lenderRating(ctx, tool.ownerId),
 });
 
-export const publicTools = async (ctx: QueryCtx) =>
-  await Promise.all(
-    (await listActiveTools(ctx)).map(async (tool) => ({
+export const publicTools = async (ctx: QueryCtx, { search, paginationOpts }: PagedArgs) =>
+  mapPage(
+    await pageActiveTools(ctx, { search: searchTerm(search) }, paginationOpts),
+    async (tool) => ({
       _id: tool._id,
       name: tool.name,
       category: tool.category,
       ...(await ratingsFor(ctx, tool)),
-    })),
-  );
-
-export const browseTools = async (ctx: QueryCtx, category?: string) => {
-  const user = await requireUser(ctx);
-  return await Promise.all(
-    (await listActiveTools(ctx, category)).map(async (tool) => {
-      const owner = await getUser(ctx, tool.ownerId);
-      return {
-        ...(await withStatus(ctx, tool)),
-        ...(await ratingsFor(ctx, tool)),
-        ownerName: owner?.name ?? "",
-        isTrustedLender: owner?.isTrustedLender ?? false,
-        isMine: tool.ownerId === user._id,
-      };
     }),
   );
+
+export const browseTools = async (
+  ctx: QueryCtx,
+  { category, search, paginationOpts }: PagedArgs & { category?: string },
+) => {
+  const user = await requireUser(ctx);
+  const result = await pageActiveTools(
+    ctx,
+    { search: searchTerm(search), category },
+    paginationOpts,
+  );
+  return mapPage(result, async (tool) => {
+    const owner = await getUser(ctx, tool.ownerId);
+    return {
+      ...(await withStatus(ctx, tool)),
+      ...(await ratingsFor(ctx, tool)),
+      ownerName: owner?.name ?? "",
+      isTrustedLender: owner?.isTrustedLender ?? false,
+      isMine: tool.ownerId === user._id,
+    };
+  });
 };
 
-export const myTools = async (ctx: QueryCtx) => {
+export const myTools = async (ctx: QueryCtx, { search, paginationOpts }: PagedArgs) => {
   const user = await requireUser(ctx);
-  return await Promise.all(
-    (await listToolsByOwner(ctx, user._id)).map(async (tool) => ({
-      ...(await withStatus(ctx, tool)),
-      approvedBookings: await futureApprovedBookings(ctx, tool._id),
-    })),
+  const result = await pageActiveTools(
+    ctx,
+    { search: searchTerm(search), ownerId: user._id },
+    paginationOpts,
   );
+  return mapPage(result, async (tool) => ({
+    ...(await withStatus(ctx, tool)),
+    approvedBookings: await futureApprovedBookings(ctx, tool._id),
+  }));
 };
 
 export const createTool = async (ctx: MutationCtx, input: ToolInput) => {

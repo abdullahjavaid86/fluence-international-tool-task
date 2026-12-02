@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { toolFields } from "./lib/validators";
+import { pagedArgs, toolFields } from "./lib/validators";
 import {
   browseTools,
   createTool,
@@ -10,14 +10,14 @@ import {
   updateTool,
 } from "./services/tools";
 
-export const listPublic = query({ args: {}, handler: publicTools });
+export const listPublic = query({ args: pagedArgs, handler: publicTools });
 
 export const listAll = query({
-  args: { category: v.optional(v.string()) },
-  handler: (ctx, { category }) => browseTools(ctx, category),
+  args: { ...pagedArgs, category: v.optional(v.string()) },
+  handler: browseTools,
 });
 
-export const mine = query({ args: {}, handler: myTools });
+export const mine = query({ args: pagedArgs, handler: myTools });
 
 export const create = mutation({ args: toolFields, handler: createTool });
 

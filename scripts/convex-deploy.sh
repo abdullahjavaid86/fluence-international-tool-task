@@ -5,3 +5,4 @@ for name in CLERK_JWT_ISSUER_DOMAIN CLERK_SECRET_KEY LENDLOOP_HMAC_SECRET N8N_WE
   pnpm exec convex env set "$name" "${!name}"
 done
 pnpm exec convex deploy --yes
+pnpm exec convex run migrations:backfillSearchText

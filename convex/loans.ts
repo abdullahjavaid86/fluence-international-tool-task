@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { pagedArgs } from "./lib/validators";
 import {
   approveLoan,
   borrowerLoans,
@@ -35,8 +36,8 @@ export const cancel = mutation({ args: byId, handler: (ctx, { id }) => cancelLoa
 
 export const markReturned = mutation({ args: byId, handler: (ctx, { id }) => returnLoan(ctx, id) });
 
-export const myRequests = query({ args: {}, handler: borrowerLoans });
+export const myRequests = query({ args: pagedArgs, handler: borrowerLoans });
 
-export const incoming = query({ args: {}, handler: lenderLoans });
+export const incoming = query({ args: pagedArgs, handler: lenderLoans });
 
-export const all = query({ args: {}, handler: everyLoan });
+export const all = query({ args: pagedArgs, handler: everyLoan });

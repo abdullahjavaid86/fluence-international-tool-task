@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
-import { asUser, setup } from "./test.helpers";
+import { ALL, asUser, setup } from "./test.helpers";
 import { ROLE } from "../constants/roles";
 
 type ClerkUser = { first_name: string | null; last_name: string | null; username: string | null };
@@ -83,7 +83,7 @@ test("me returns null when signed out", async () => {
 test("members rejects non-admin", async () => {
   const t = setup();
   const user = await asUser(t);
-  await expect(user.as.query(api.admin.members, {})).rejects.toThrow("Only admins");
+  await expect(user.as.query(api.admin.members, ALL)).rejects.toThrow("Only admins");
 });
 
 test("makeAdmin promotes existing user", async () => {

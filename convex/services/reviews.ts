@@ -6,13 +6,14 @@ import { MAX_STARS, MIN_STARS, REVIEW_NOTE_MAX_LENGTH } from "../../constants/re
 import { requireAdmin, requireUser } from "../lib/auth";
 import { fail } from "../lib/errors";
 import { cleanText } from "../lib/text";
+import { mapPage, searchTerm, type PagedArgs } from "../lib/paging";
 import { getLoan } from "../repositories/loans";
 import {
   findBorrowerReview,
   findLoanReview,
   insertBorrowerReview,
   insertLoanReview,
-  listLoanReviews,
+  pageLoanReviews,
 } from "../repositories/reviews";
 
 type Rating = { stars: number; note: string };
@@ -69,9 +70,9 @@ export const submitBorrowerReview = async (
   });
 };
 
-export const platformFeedback = async (ctx: QueryCtx) => {
+export const platformFeedback = async (ctx: QueryCtx, { search, paginationOpts }: PagedArgs) => {
   await requireAdmin(ctx);
-  return (await listLoanReviews(ctx)).map((review) => ({
+  return mapPage(await pageLoanReviews(ctx, searchTerm(search), paginationOpts), (review) => ({
     _id: review._id,
     stars: review.platformStars,
     note: review.platformNote,

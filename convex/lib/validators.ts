@@ -1,4 +1,5 @@
 import { v, type VLiteral } from "convex/values";
+import { paginationOptsValidator } from "convex/server";
 import { CATEGORIES } from "../../constants/categories";
 import { CONDITIONS } from "../../constants/conditions";
 import { AUTOMATION_KINDS, AUTOMATION_STATUSES } from "../../constants/automation";
@@ -34,4 +35,9 @@ export const automationEventFields = {
   status: literals(AUTOMATION_STATUSES),
   detail: v.string(),
   eventKey: v.string(),
+};
+
+export const pagedArgs = {
+  paginationOpts: paginationOptsValidator,
+  search: v.optional(v.string()),
 };

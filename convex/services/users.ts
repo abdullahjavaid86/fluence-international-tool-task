@@ -6,6 +6,7 @@ import { findUserByClerkId, insertUser, patchUser } from "../repositories/users"
 import { getCurrentUser } from "../lib/auth";
 import { fail } from "../lib/errors";
 import { fetchClerkProfile } from "../lib/clerk";
+import { userSearchText } from "./searchText";
 
 type Profile = { clerkId: string; email: string; name: string };
 
@@ -14,13 +15,15 @@ export const syncProfile = async (ctx: ActionCtx) => {
   await ctx.runMutation(internal.users.saveProfile, await fetchClerkProfile(identity.subject));
 };
 
-export const saveProfile = async (ctx: MutationCtx, profile: Profile) => {
+export const saveProfile = async (ctx: MutationCtx, input: Profile) => {
+  const profile = { ...input, searchText: userSearchText(input) };
   const existing = await findUserByClerkId(ctx, profile.clerkId);
   if (existing) return await patchUser(ctx, existing._id, profile);
   await insertUser(ctx, { ...profile, role: ROLE.user, isTrustedLender: false });
 };
 
-export const upsertAdmin = async (ctx: MutationCtx, profile: Profile) => {
+export const upsertAdmin = async (ctx: MutationCtx, input: Profile) => {
+  const profile = { ...input, searchText: userSearchText(input) };
   const existing = await findUserByClerkId(ctx, profile.clerkId);
   if (existing) return await patchUser(ctx, existing._id, { ...profile, role: ROLE.admin });
   await insertUser(ctx, { ...profile, role: ROLE.admin, isTrustedLender: false });

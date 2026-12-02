@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { asUser, setup } from "./test.helpers";
+import { ALL, asUser, setup } from "./test.helpers";
 import { sign } from "./lib/hmac";
 import { HTTP_ROUTES } from "../constants/routes";
 import { AUTOMATION_KIND, SIGNATURE_HEADER, TIMESTAMP_HEADER } from "../constants/automation";
@@ -121,7 +121,7 @@ test("reminders is idempotent per loan per day", async () => {
   await post(t, HTTP_ROUTES.reminders, { loanId, date: day(0), emailed: true });
   await post(t, HTTP_ROUTES.reminders, { loanId, date: day(1), emailed: false });
   expect(await borrower.as.query(api.notifications.list, {})).toHaveLength(2);
-  const [loan] = (await borrower.as.query(api.loans.myRequests, {})).filter(
+  const [loan] = (await borrower.as.query(api.loans.myRequests, ALL)).page.filter(
     (l) => l._id === loanId,
   );
   expect(loan?.activity.map((a) => a.kind)).toEqual([

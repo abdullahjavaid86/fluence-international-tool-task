@@ -9,3 +9,5 @@ export const TEXT_LIMITS = {
 } as const;
 export const RICH_TEXT_TAGS = ["b", "strong", "i", "em", "u"] as const;
 export const TOAST_DURATION_MS = 5_000;
+export const PAGE_SIZE = { app: 12, admin: 10 } as const;
+export const SEARCH_DEBOUNCE_MS = 300;

@@ -10,27 +10,27 @@ import { Button } from "../atoms/Button";
 import { ToolStatus } from "../molecules/ToolStatus";
 import { ToolTag } from "../molecules/ToolTag";
 import { ToolForm } from "./ToolForm";
+import { Modal } from "../molecules/Modal";
 import { RemoveToolButton } from "./RemoveToolButton";
 
-type Tool = FunctionReturnType<typeof api.tools.mine>[number];
+type Tool = FunctionReturnType<typeof api.tools.mine>["page"][number];
 
 export const MyListingCard = ({ tool }: { tool: Tool }) => {
   const [editing, setEditing] = useState(false);
   const update = useMutation(api.tools.update);
   const { name, category, condition, description } = tool;
 
-  if (editing)
-    return (
-      <div className="sm:col-span-2">
-        <ToolForm
-          initial={{ name, category, condition, description }}
-          onSave={(values) => update({ id: tool._id, ...values })}
-          onDone={() => setEditing(false)}
-        />
-      </div>
-    );
   return (
     <ToolTag name={name} category={category}>
+      <Modal open={editing} title={COPY.editTool} onClose={() => setEditing(false)}>
+        {editing && (
+          <ToolForm
+            initial={{ name, category, condition, description }}
+            onSave={(values) => update({ id: tool._id, ...values })}
+            onDone={() => setEditing(false)}
+          />
+        )}
+      </Modal>
       <div className="flex flex-wrap gap-1.5">
         <ToolStatus status={tool.status} />
         <Badge>{condition}</Badge>

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { api } from "./_generated/api";
-import { asUser, setup } from "./test.helpers";
+import { ALL, asUser, setup } from "./test.helpers";
 import { ROLE } from "../constants/roles";
 import { TOOL_STATUS } from "../constants/loans";
 
@@ -15,7 +15,7 @@ test("user can create and list own tool", async () => {
   const t = setup();
   const sam = await asUser(t);
   await sam.as.mutation(api.tools.create, drill);
-  const mine = await sam.as.query(api.tools.mine, {});
+  const mine = (await sam.as.query(api.tools.mine, ALL)).page;
   expect(mine).toHaveLength(1);
   expect(mine[0]).toMatchObject({ name: "Drill", status: TOOL_STATUS.available });
 });
@@ -44,14 +44,14 @@ test("admin can remove any tool", async () => {
   const admin = await asUser(t, "Ada", ROLE.admin);
   const id = await sam.as.mutation(api.tools.create, drill);
   await admin.as.mutation(api.tools.remove, { id });
-  expect(await t.query(api.tools.listPublic, {})).toHaveLength(0);
+  expect((await t.query(api.tools.listPublic, ALL)).page).toHaveLength(0);
 });
 
 test("listPublic exposes only name, category and ratings", async () => {
   const t = setup();
   const sam = await asUser(t);
   await sam.as.mutation(api.tools.create, drill);
-  const [tool] = await t.query(api.tools.listPublic, {});
+  const [tool] = (await t.query(api.tools.listPublic, ALL)).page;
   expect(Object.keys(tool ?? {}).toSorted()).toEqual([
     "_id",
     "category",
@@ -66,12 +66,12 @@ test("listAll filters by category", async () => {
   const sam = await asUser(t);
   await sam.as.mutation(api.tools.create, drill);
   await sam.as.mutation(api.tools.create, { ...drill, name: "Rake", category: "Garden" });
-  const garden = await sam.as.query(api.tools.listAll, { category: "Garden" });
+  const garden = (await sam.as.query(api.tools.listAll, { ...ALL, category: "Garden" })).page;
   expect(garden.map((tool) => tool.name)).toEqual(["Rake"]);
 });
 
 test("listAll requires sign-in", async () => {
-  await expect(setup().query(api.tools.listAll, {})).rejects.toThrow("sign in");
+  await expect(setup().query(api.tools.listAll, ALL)).rejects.toThrow("sign in");
 });
 
 test("create rejects unknown category", async () => {
@@ -94,8 +94,8 @@ test("listAll and mine hide owner ids and deletion fields", async () => {
   const t = setup();
   const sam = await asUser(t);
   await sam.as.mutation(api.tools.create, drill);
-  const [browsed] = await sam.as.query(api.tools.listAll, {});
-  const [mine] = await sam.as.query(api.tools.mine, {});
+  const [browsed] = (await sam.as.query(api.tools.listAll, ALL)).page;
+  const [mine] = (await sam.as.query(api.tools.mine, ALL)).page;
   for (const tool of [browsed, mine]) {
     expect(tool).not.toHaveProperty("ownerId");
     expect(tool).not.toHaveProperty("deletedAt");

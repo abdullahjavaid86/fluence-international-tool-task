@@ -1,16 +1,16 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #1f2a24;
-  --color-ink-soft: #4a5a51;
-  --color-board: #e9eeea;
+  --color-ink: #17211b;
+  --color-ink-soft: #56645b;
+  --color-board: #f2f4f1;
   --color-panel: #ffffff;
-  --color-tag: #f2d79b;
-  --color-tag-edge: #d9b86a;
+  --color-tag: #f3dfa9;
+  --color-tag-edge: #dcc07a;
   --color-hazard: #f2b705;
   --color-go: #2f7d4f;
   --color-stop: #c2412d;
-  --color-line: #c9d3cc;
+  --color-line: #e1e6e2;
   --font-display: var(--font-bricolage), ui-sans-serif, system-ui;
   --font-sans: var(--font-public-sans), ui-sans-serif, system-ui;
 }
@@ -22,7 +22,7 @@ body {
 }
 
 .pegboard {
-  background-image: radial-gradient(circle, rgb(31 42 36 / 0.14) 1.6px, transparent 1.8px);
+  background-image: radial-gradient(circle, rgb(23 33 27 / 0.08) 1.5px, transparent 1.7px);
   background-size: 22px 22px;
 }
 

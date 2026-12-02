@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { api } from "./_generated/api";
-import { asUser, setup } from "./test.helpers";
+import { ALL, asUser, setup } from "./test.helpers";
 import { ROLE } from "../constants/roles";
 import { LOAN_STATUS, TOOL_STATUS } from "../constants/loans";
 
@@ -45,7 +45,7 @@ test("only lender can approve", async () => {
   const id = await request();
   await expect(borrower.as.mutation(api.loans.approve, { id })).rejects.toThrow("isn't yours");
   await lender.as.mutation(api.loans.approve, { id });
-  const [loan] = await borrower.as.query(api.loans.myRequests, {});
+  const [loan] = (await borrower.as.query(api.loans.myRequests, ALL)).page;
   expect(loan).toMatchObject({
     status: LOAN_STATUS.approved,
     toolName: "Drill",
@@ -74,7 +74,7 @@ test("borrower can cancel pending", async () => {
   const id = await request();
   await expect(lender.as.mutation(api.loans.cancel, { id })).rejects.toThrow("isn't yours");
   await borrower.as.mutation(api.loans.cancel, { id });
-  const [loan] = await lender.as.query(api.loans.incoming, {});
+  const [loan] = (await lender.as.query(api.loans.incoming, ALL)).page;
   expect(loan?.status).toBe(LOAN_STATUS.cancelled);
 });
 
@@ -87,7 +87,7 @@ test("only lender can mark returned and only when approved", async () => {
   await lender.as.mutation(api.loans.approve, { id });
   await expect(borrower.as.mutation(api.loans.markReturned, { id })).rejects.toThrow("isn't yours");
   await lender.as.mutation(api.loans.markReturned, { id });
-  const [loan] = await borrower.as.query(api.loans.myRequests, {});
+  const [loan] = (await borrower.as.query(api.loans.myRequests, ALL)).page;
   expect(loan?.status).toBe(LOAN_STATUS.returned);
 });
 
@@ -95,23 +95,23 @@ test("admin sees all loans, user cannot call all", async () => {
   const { t, borrower, request } = await world();
   await request();
   const admin = await asUser(t, "Ada", ROLE.admin);
-  expect(await admin.as.query(api.loans.all, {})).toHaveLength(1);
-  await expect(borrower.as.query(api.loans.all, {})).rejects.toThrow("Only admins");
+  expect((await admin.as.query(api.loans.all, ALL)).page).toHaveLength(1);
+  await expect(borrower.as.query(api.loans.all, ALL)).rejects.toThrow("Only admins");
 });
 
 test("myRequests and incoming only return own loans", async () => {
   const { t, request } = await world();
   await request();
   const stranger = await asUser(t, "Zed");
-  expect(await stranger.as.query(api.loans.myRequests, {})).toHaveLength(0);
-  expect(await stranger.as.query(api.loans.incoming, {})).toHaveLength(0);
+  expect((await stranger.as.query(api.loans.myRequests, ALL)).page).toHaveLength(0);
+  expect((await stranger.as.query(api.loans.incoming, ALL)).page).toHaveLength(0);
 });
 
 test("tool shows on loan while an approved loan has started", async () => {
   const { lender, request, borrower } = await world();
   const id = await request(borrower, day(0), day(2));
   await lender.as.mutation(api.loans.approve, { id });
-  const [tool] = await lender.as.query(api.tools.mine, {});
+  const [tool] = (await lender.as.query(api.tools.mine, ALL)).page;
   expect(tool?.status).toBe(TOOL_STATUS.onLoan);
 });
 
@@ -141,7 +141,7 @@ test("confirmed remove cancels pending and future approved bookings", async () =
   const upcoming = await request(borrower, day(5), day(6));
   await lender.as.mutation(api.loans.approve, { id: upcoming });
   await lender.as.mutation(api.tools.remove, { id: toolId, cancelApprovedBookings: true });
-  const loans = await borrower.as.query(api.loans.myRequests, {});
+  const loans = (await borrower.as.query(api.loans.myRequests, ALL)).page;
   expect(loans.map((loan) => loan.status)).toEqual([LOAN_STATUS.cancelled, LOAN_STATUS.cancelled]);
   expect(loans.map((loan) => loan._id).toSorted()).toEqual([pending, upcoming].toSorted());
 });
@@ -150,7 +150,7 @@ test("remove without bookings needs no confirmation", async () => {
   const { lender, request, borrower, toolId } = await world();
   const pending = await request(borrower, day(1), day(2));
   await lender.as.mutation(api.tools.remove, { id: toolId });
-  expect(await borrower.as.query(api.loans.myRequests, {})).toMatchObject([
+  expect((await borrower.as.query(api.loans.myRequests, ALL)).page).toMatchObject([
     { _id: pending, status: LOAN_STATUS.cancelled },
   ]);
 });
@@ -161,8 +161,8 @@ test("listings expose future approved bookings for the confirm dialog", async ()
   await lender.as.mutation(api.loans.approve, { id });
   await request(borrower, day(8), day(9));
   const admin = await asUser(t, "Ada", ROLE.admin);
-  const [mine] = await lender.as.query(api.tools.mine, {});
-  const [listed] = await admin.as.query(api.admin.listings, {});
+  const [mine] = (await lender.as.query(api.tools.mine, ALL)).page;
+  const [listed] = (await admin.as.query(api.admin.listings, ALL)).page;
   for (const tool of [mine, listed])
     expect(tool?.approvedBookings).toEqual([{ startDate: day(5), endDate: day(6) }]);
 });
@@ -194,7 +194,7 @@ test("cannot mark returned before the loan starts", async () => {
 test("loan lists hide internal user ids", async () => {
   const { borrower, request } = await world();
   await request();
-  const [loan] = await borrower.as.query(api.loans.myRequests, {});
+  const [loan] = (await borrower.as.query(api.loans.myRequests, ALL)).page;
   expect(loan).not.toHaveProperty("borrowerId");
   expect(loan).not.toHaveProperty("lenderId");
 });
@@ -219,7 +219,7 @@ test("request requires an address and keeps the borrower's note", async () => {
   await expect(ask("   ")).rejects.toThrow("Address is required");
   await expect(ask("x".repeat(300))).rejects.toThrow("too long");
   await ask("  12 Elm Street  ", "Pick up after 6pm");
-  const [loan] = await lender.as.query(api.loans.incoming, {});
+  const [loan] = (await lender.as.query(api.loans.incoming, ALL)).page;
   expect(loan).toMatchObject({
     address: "12 Elm Street",
     borrowerNote: "Pick up after 6pm",
@@ -231,8 +231,8 @@ test("approval note is shown to the borrower and the lender", async () => {
   const { borrower, lender, request } = await world();
   const id = await request();
   await lender.as.mutation(api.loans.approve, { id, note: "Key is under the mat" });
-  const [mine] = await borrower.as.query(api.loans.myRequests, {});
-  const [theirs] = await lender.as.query(api.loans.incoming, {});
+  const [mine] = (await borrower.as.query(api.loans.myRequests, ALL)).page;
+  const [theirs] = (await lender.as.query(api.loans.incoming, ALL)).page;
   for (const loan of [mine, theirs])
     expect(loan).toMatchObject({
       address: ADDRESS,

@@ -45,10 +45,7 @@ export const ToolForm = ({ initial = EMPTY, onSave, onDone }: Props) => {
   };
 
   return (
-    <form
-      onSubmit={submit}
-      className="grid gap-4 rounded-lg border border-line bg-panel p-5 sm:grid-cols-2"
-    >
+    <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
       <FormField label={COPY.fieldName}>
         <Input
           required

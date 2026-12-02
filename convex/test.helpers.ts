@@ -18,7 +18,11 @@ export const asUser = async (t: T, name = "Sam", role: "admin" | "user" = ROLE.u
       name,
       role,
       isTrustedLender: false,
+      searchText: `${name} ${name.toLowerCase()}@example.com`,
     }),
   );
   return { id, as: t.withIdentity({ subject: clerkId, email: `${name}@example.com`, name }) };
 };
+
+// Big enough to return everything in a test world.
+export const ALL = { paginationOpts: { numItems: 100, cursor: null } };

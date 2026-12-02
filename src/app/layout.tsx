@@ -3,7 +3,6 @@ import { Bricolage_Grotesque, Public_Sans } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import { APP_DESCRIPTION, APP_NAME } from "@constants/app";
 import { AppProviders } from "@/components/providers/AppProviders";
-import { Header } from "@/components/organisms/Header";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"] });
@@ -16,10 +15,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${display.variable} ${sans.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <ClerkProvider>
-          <AppProviders>
-            <Header />
-            {children}
-          </AppProviders>
+          <AppProviders>{children}</AppProviders>
         </ClerkProvider>
       </body>
     </html>
