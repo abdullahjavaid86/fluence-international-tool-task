@@ -1,0 +1,5 @@
+[[repos]]
+repo = "local"
+hooks = [
+  { id = "check", name = "lint, format, typecheck, test", entry = "pnpm check", language = "system", pass_filenames = false },
+]

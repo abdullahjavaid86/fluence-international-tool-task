@@ -1,0 +1,5 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "ignorePatterns": ["convex/_generated/**", "pnpm-lock.yaml", "docs/**", "n8n/workflows/**"]
+}
