@@ -1,7 +1,13 @@
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import { ERRORS } from "../../constants/errors";
-import { ISO_DATE_PATTERN, LOAN_EVENT, LOAN_STATUS, MAX_LOAN_DAYS } from "../../constants/loans";
+import {
+  ACTIVITY_LIMIT,
+  ISO_DATE_PATTERN,
+  LOAN_EVENT,
+  LOAN_STATUS,
+  MAX_LOAN_DAYS,
+} from "../../constants/loans";
 import { requireAdmin, requireUser } from "../lib/auth";
 import { fail } from "../lib/errors";
 import { daysBetween, overlaps, today } from "../lib/dates";
@@ -13,10 +19,12 @@ import {
   listAllLoans,
   listLoansByBorrower,
   listLoansByLender,
+  listLoansByStatus,
   listLoansForTool,
   setLoanStatus,
 } from "../repositories/loans";
-import { emitLoanEvent, type LoanEvent } from "./automation";
+import { emitLoanEvent, firstName, type LoanEvent } from "./automation";
+import { listEventsForLoan } from "../repositories/automationEvents";
 import { isToolOut, requireTool } from "./shared";
 import { borrowerRating } from "./ratings";
 import { findBorrowerReview, findLoanReview } from "../repositories/reviews";
@@ -77,6 +85,9 @@ export const describeLoan = async (ctx: QueryCtx, loan: Loan) => {
     borrowerRating: await borrowerRating(ctx, loan.borrowerId),
     hasLoanReview: (await findLoanReview(ctx, loan._id)) !== null,
     hasBorrowerReview: (await findBorrowerReview(ctx, loan._id)) !== null,
+    activity: (await listEventsForLoan(ctx, loan._id))
+      .slice(0, ACTIVITY_LIMIT)
+      .map((event) => ({ kind: event.kind, status: event.status, at: event._creationTime })),
   };
 };
 
@@ -134,4 +145,25 @@ export const lenderLoans = async (ctx: QueryCtx) =>
 export const everyLoan = async (ctx: QueryCtx) => {
   await requireAdmin(ctx);
   return describeAll(ctx, await listAllLoans(ctx));
+};
+
+export const overdueLoans = async (ctx: QueryCtx) => {
+  const overdue = (await listLoansByStatus(ctx, LOAN_STATUS.approved)).filter(
+    (loan) => loan.endDate < today(),
+  );
+  return await Promise.all(
+    overdue.map(async (loan) => {
+      const [borrower, tool] = await Promise.all([
+        getUser(ctx, loan.borrowerId),
+        getTool(ctx, loan.toolId),
+      ]);
+      return {
+        loanId: loan._id,
+        recipient: { email: borrower?.email ?? "", firstName: firstName(borrower?.name ?? "") },
+        toolName: tool?.name ?? "",
+        endDate: loan.endDate,
+        daysOverdue: daysBetween(loan.endDate, today()),
+      };
+    }),
+  );
 };

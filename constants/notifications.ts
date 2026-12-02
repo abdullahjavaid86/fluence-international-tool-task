@@ -45,3 +45,9 @@ export const NOTIFICATION_COPY: Record<
     body: `Please return the ${tool}. It's past the end date.`,
   }),
 };
+
+export const NOTIFICATION_LIST_LIMIT = 20;
+export const REMINDER_DETAIL = {
+  emailed: "Reminder emailed",
+  inApp: "Reminder sent in-app",
+} as const;
