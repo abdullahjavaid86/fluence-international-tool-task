@@ -1,16 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { COPY } from "@constants/copy";
 import { timeAgo } from "@/lib/time";
+import { useAuthedQuery } from "@/hooks/useAuthedQuery";
 import { Button } from "../atoms/Button";
 
 export const NotificationBell = () => {
   const [open, setOpen] = useState(false);
-  const unread = useQuery(api.notifications.unreadCount) ?? 0;
-  const notes = useQuery(api.notifications.list, open ? {} : "skip");
+  const unread = useAuthedQuery(api.notifications.unreadCount, {}) ?? 0;
+  const notes = useAuthedQuery(api.notifications.list, {});
   const markAllRead = useMutation(api.notifications.markAllRead);
 
   return (
