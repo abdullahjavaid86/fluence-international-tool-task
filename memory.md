@@ -26,7 +26,8 @@ Take-home assignment for Fluence (step 1): a neighborhood tool-lending board. Ne
 ## Key behaviors
 
 - Roles live in Convex `users.role`; new users are `user`; admins come only from `pnpm create-admin <email> <password> [--update-password]`.
-- Booking: many future bookings per tool; approval rejects overlap with approved loans; max 30 days; removal blocked while lent out, otherwise cancels upcoming loans.
+- Users sync via the `users.syncMe` action, which loads name and primary email from Clerk's Backend API (`CLERK_SECRET_KEY` in Convex env); the Clerk Convex token has no name/email claims.
+- Booking: borrowers cancel only pending requests; many future bookings per tool; approval rejects overlap with approved loans; max 30 days; removal blocked while lent out, otherwise cancels upcoming loans.
 - Reviews after `returned`: borrower submits one combined row (lender, tool and platform stars + notes); lender rates borrower (separate table). One per loan per side.
 - Public page: tool name, category, tool and lender average ratings, platform average. No owner identity, no notes.
 - Trusted Lender: admin-toggled badge only. Auto-grant is a future idea (`docs/future-ideas.md`).
@@ -52,4 +53,4 @@ Take-home assignment for Fluence (step 1): a neighborhood tool-lending board. Ne
 
 ## Status
 
-All features in the spec are built and tested (69 tests). n8n end-to-end verified locally (notifications, emails, reminders, idempotent reruns, error workflow). Browser UI verification needs real Clerk keys.
+All features in the spec are built and tested (73 tests). n8n end-to-end verified locally (notifications, emails, reminders, idempotent reruns, error workflow). Browser UI verification needs real Clerk keys.

@@ -50,7 +50,7 @@ If the email already exists, the user is promoted and the password is left alone
 
 ## How to test it
 
-**Automated:** `pnpm check` runs oxlint, oxfmt, `tsc` and 69 Vitest tests (Convex functions run in-memory with `convex-test`): RBAC, booking rules, overlap checks, reviews, HMAC signing/verification, signed HTTP endpoints, idempotent write-backs.
+**Automated:** `pnpm check` runs oxlint, oxfmt, `tsc` and 73 Vitest tests (Convex functions run in-memory with `convex-test`): RBAC, booking rules, overlap checks, reviews, HMAC signing/verification, signed HTTP endpoints, idempotent write-backs.
 
 **By hand (two browsers or one normal + one private window):**
 
@@ -144,7 +144,7 @@ All checks live in Convex services, never only in the UI:
 
 ### Booking rules
 
-A tool can have many future bookings. Approval fails if the dates overlap another approved loan. Dates must be real calendar days, start today or later, and span at most 30 days. Requests whose dates already passed can't be approved, and a loan can only be marked returned once it has started. A tool is "On loan" while an approved, started loan is not returned. Removing a listing is blocked while it is lent out; otherwise its pending and upcoming bookings are cancelled and those borrowers notified. Overdue = approved, not returned, end date before today.
+A tool can have many future bookings. Approval fails if the dates overlap another approved loan. Dates must be real calendar days, start today or later, and span at most 30 days. Borrowers can cancel only pending requests; once approved, only the lender can close the loan. Requests whose dates already passed can't be approved, and a loan can only be marked returned once it has started. A tool is "On loan" while an approved, started loan is not returned. Removing a listing is blocked while it is lent out; otherwise its pending and upcoming bookings are cancelled and those borrowers notified. Overdue = approved, not returned, end date before today.
 
 ---
 
