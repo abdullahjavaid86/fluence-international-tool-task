@@ -18,6 +18,8 @@ import {
 } from "../repositories/loans";
 import { emitLoanEvent, type LoanEvent } from "./automation";
 import { isToolOut, requireTool } from "./shared";
+import { borrowerRating } from "./ratings";
+import { findBorrowerReview, findLoanReview } from "../repositories/reviews";
 
 type Loan = Doc<"loans">;
 type Party = "borrowerId" | "lenderId";
@@ -72,6 +74,9 @@ export const describeLoan = async (ctx: QueryCtx, loan: Loan) => {
     borrowerName: borrower?.name ?? "",
     lenderName: lender?.name ?? "",
     lenderIsTrusted: lender?.isTrustedLender ?? false,
+    borrowerRating: await borrowerRating(ctx, loan.borrowerId),
+    hasLoanReview: (await findLoanReview(ctx, loan._id)) !== null,
+    hasBorrowerReview: (await findBorrowerReview(ctx, loan._id)) !== null,
   };
 };
 

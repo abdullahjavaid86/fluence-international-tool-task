@@ -10,6 +10,7 @@ import { cleanText } from "../lib/text";
 import { getUser } from "../repositories/users";
 import { cancelLoansForTool } from "./loans";
 import { isToolOut, requireTool } from "./shared";
+import { lenderRating, toolRating } from "./ratings";
 import { insertTool, listActiveTools, listToolsByOwner, patchTool } from "../repositories/tools";
 
 type ToolInput = Pick<Doc<"tools">, "name" | "category" | "condition" | "description">;
@@ -31,8 +32,20 @@ const requireManageable = async (ctx: QueryCtx, id: Id<"tools">, allowAdmin: boo
   return allowed ? { user, tool } : fail(ERRORS.forbidden);
 };
 
+const ratingsFor = async (ctx: QueryCtx, tool: Doc<"tools">) => ({
+  toolRating: await toolRating(ctx, tool._id),
+  lenderRating: await lenderRating(ctx, tool.ownerId),
+});
+
 export const publicTools = async (ctx: QueryCtx) =>
-  (await listActiveTools(ctx)).map(({ _id, name, category }) => ({ _id, name, category }));
+  await Promise.all(
+    (await listActiveTools(ctx)).map(async (tool) => ({
+      _id: tool._id,
+      name: tool.name,
+      category: tool.category,
+      ...(await ratingsFor(ctx, tool)),
+    })),
+  );
 
 export const browseTools = async (ctx: QueryCtx, category?: string) => {
   const user = await requireUser(ctx);
@@ -41,6 +54,7 @@ export const browseTools = async (ctx: QueryCtx, category?: string) => {
       const owner = await getUser(ctx, tool.ownerId);
       return {
         ...(await withStatus(ctx, tool)),
+        ...(await ratingsFor(ctx, tool)),
         ownerName: owner?.name ?? "",
         isTrustedLender: owner?.isTrustedLender ?? false,
         isMine: tool.ownerId === user._id,

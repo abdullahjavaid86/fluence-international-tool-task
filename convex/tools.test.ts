@@ -47,12 +47,18 @@ test("admin can remove any tool", async () => {
   expect(await t.query(api.tools.listPublic, {})).toHaveLength(0);
 });
 
-test("listPublic exposes only name and category", async () => {
+test("listPublic exposes only name, category and ratings", async () => {
   const t = setup();
   const sam = await asUser(t);
   await sam.as.mutation(api.tools.create, drill);
   const [tool] = await t.query(api.tools.listPublic, {});
-  expect(Object.keys(tool ?? {}).toSorted()).toEqual(["_id", "category", "name"]);
+  expect(Object.keys(tool ?? {}).toSorted()).toEqual([
+    "_id",
+    "category",
+    "lenderRating",
+    "name",
+    "toolRating",
+  ]);
 });
 
 test("listAll filters by category", async () => {

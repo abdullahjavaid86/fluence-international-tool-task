@@ -11,6 +11,9 @@ export const ERRORS = {
   overlap: "Those dates overlap an approved loan for this tool.",
   wrongStatus: "This request can't be changed anymore.",
   toolOut: "This tool is lent out right now. Try again after it's returned.",
+  notReturned: "You can review a loan once it has been returned.",
+  alreadyReviewed: "You've already reviewed this loan.",
+  badStars: (min: number, max: number) => `Pick between ${min} and ${max} stars.`,
   tooLong: (field: string, max: number) => `${field} is too long (max ${max} characters).`,
   required: (field: string) => `${field} is required.`,
 } as const;
