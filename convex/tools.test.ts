@@ -89,3 +89,15 @@ test("create rejects too-long name", async () => {
     sam.as.mutation(api.tools.create, { ...drill, name: "x".repeat(200) }),
   ).rejects.toThrow("too long");
 });
+
+test("listAll and mine hide owner ids and deletion fields", async () => {
+  const t = setup();
+  const sam = await asUser(t);
+  await sam.as.mutation(api.tools.create, drill);
+  const [browsed] = await sam.as.query(api.tools.listAll, {});
+  const [mine] = await sam.as.query(api.tools.mine, {});
+  for (const tool of [browsed, mine]) {
+    expect(tool).not.toHaveProperty("ownerId");
+    expect(tool).not.toHaveProperty("deletedAt");
+  }
+});

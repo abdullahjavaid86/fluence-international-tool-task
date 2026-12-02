@@ -21,8 +21,13 @@ const clean = (input: ToolInput) => ({
   description: cleanText(input.description, "Description", TEXT_LIMITS.toolDescription, false),
 });
 
+// Explicit fields keep ownerId and deletedAt out of client responses.
 const withStatus = async (ctx: QueryCtx, tool: Doc<"tools">) => ({
-  ...tool,
+  _id: tool._id,
+  name: tool.name,
+  category: tool.category,
+  condition: tool.condition,
+  description: tool.description,
   status: (await isToolOut(ctx, tool._id)) ? TOOL_STATUS.onLoan : TOOL_STATUS.available,
 });
 
