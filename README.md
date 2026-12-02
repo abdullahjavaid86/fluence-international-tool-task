@@ -50,7 +50,7 @@ If the email already exists, the user is promoted and the password is left alone
 
 ## How to test it
 
-**Automated:** `pnpm check` runs oxlint, oxfmt, `tsc` and 63 Vitest tests (Convex functions run in-memory with `convex-test`): RBAC, booking rules, overlap checks, reviews, HMAC signing/verification, signed HTTP endpoints, idempotent write-backs.
+**Automated:** `pnpm check` runs oxlint, oxfmt, `tsc` and 68 Vitest tests (Convex functions run in-memory with `convex-test`): RBAC, booking rules, overlap checks, reviews, HMAC signing/verification, signed HTTP endpoints, idempotent write-backs.
 
 **By hand (two browsers or one normal + one private window):**
 
@@ -156,7 +156,7 @@ A tool can have many future bookings. Approval fails if the dates overlap anothe
 - **Minimal payloads.** The webhook carries only what one notification needs: event, loan id, recipient email + first name, tool name, dates, status. No user ids of the other party, no notes, no roles. The overdue endpoint returns the same minimal shape.
 - **n8n can't choose what's written.** Write-backs send only `{loanId, event}` or `{loanId, date, emailed}`. Convex derives the recipient, the notification text and the idempotency key itself, so a leaked secret still can't write arbitrary text to arbitrary users.
 - **Public page** shows tool name, category and average ratings only. No owner names or review notes. Platform feedback notes are admin-only. Admin member lists don't expose Clerk ids.
-- **Input validation** at every boundary: Convex validators (categories and conditions are literal unions), text length limits, star range, real calendar dates (Feb 30 is rejected); zod on HTTP bodies, malformed ids get a 404 instead of a 500. User text is HTML-escaped in emails; React escapes it in the app.
+- **Input validation** at every boundary: Convex validators (categories and conditions are literal unions), text length limits, star range, real calendar dates (Feb 30 is rejected); zod on HTTP bodies, malformed ids get a 404 instead of a 500. Tool names render as HTML in the app, limited to bare `<b>`, `<strong>`, `<i>`, `<em>` and `<u>`: everything is escaped first, then only those exact tags are restored, so no attributes, scripts or other tags survive (`convex/lib/richText.ts`). Plain-text outputs (in-app notifications, n8n payloads, email subjects) strip those tags; emails escape all user text.
 
 ## Reliability
 
