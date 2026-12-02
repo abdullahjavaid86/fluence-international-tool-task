@@ -5,7 +5,7 @@ import { COPY } from "@constants/copy";
 
 type Props = { open: boolean; title: ReactNode; onClose: () => void; children: ReactNode };
 
-// Native <dialog> gives focus trapping, Escape to close and a backdrop for free.
+// Native <dialog> gives focus trapping, Escape and a backdrop; text styles are reset because it can open inside table cells.
 export const Modal = ({ open, title, onClose, children }: Props) => {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -18,7 +18,7 @@ export const Modal = ({ open, title, onClose, children }: Props) => {
       ref={ref}
       onClose={onClose}
       onClick={(event) => event.target === ref.current && onClose()}
-      className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl bg-panel p-0 text-ink shadow-2xl backdrop:bg-ink/40 backdrop:backdrop-blur-sm"
+      className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl bg-panel p-0 text-left text-base font-normal whitespace-normal text-ink shadow-2xl backdrop:bg-ink/40 backdrop:backdrop-blur-sm"
     >
       <div className="flex flex-col gap-4 p-6">
         <div className="flex items-start justify-between gap-4">
