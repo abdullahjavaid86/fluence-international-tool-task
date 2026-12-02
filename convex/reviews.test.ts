@@ -21,6 +21,7 @@ const world = async ({ returned = true } = {}) => {
   const toolId = await lender.as.mutation(api.tools.create, drill);
   const loanId = await borrower.as.mutation(api.loans.request, {
     toolId,
+    address: "12 Elm Street",
     startDate: day(0),
     endDate: day(1),
   });

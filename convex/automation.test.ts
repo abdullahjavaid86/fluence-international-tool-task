@@ -47,6 +47,7 @@ const world = async () => {
   const toolId = await lender.as.mutation(api.tools.create, drill);
   const loanId = await borrower.as.mutation(api.loans.request, {
     toolId,
+    address: "12 Elm Street",
     startDate: day(1),
     endDate: day(2),
   });
@@ -117,7 +118,12 @@ test("webhook payload uses the plain-text tool name", async () => {
     ...drill,
     name: "Cordless <b>Drill</b>",
   });
-  await borrower.as.mutation(api.loans.request, { toolId, startDate: day(1), endDate: day(2) });
+  await borrower.as.mutation(api.loans.request, {
+    toolId,
+    address: "12 Elm Street",
+    startDate: day(1),
+    endDate: day(2),
+  });
   await t.finishAllScheduledFunctions(vi.runAllTimers);
   expect(bodies(calls)[0]).toMatchObject({
     toolName: "Cordless Drill",

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { COPY } from "@constants/copy";
@@ -10,10 +11,12 @@ import { Button } from "../atoms/Button";
 import { ErrorText } from "../molecules/ErrorText";
 import type { Loan, Side } from "./LoanCard";
 import { ReviewForm } from "./ReviewForm";
+import { ApproveLoanForm } from "./ApproveLoanForm";
+import { Modal } from "../molecules/Modal";
 
 export const LoanActions = ({ loan, side }: { loan: Loan; side: Side }) => {
   const { run, error, pending } = useAction();
-  const approve = useMutation(api.loans.approve);
+  const [approving, setApproving] = useState(false);
   const decline = useMutation(api.loans.decline);
   const cancel = useMutation(api.loans.cancel);
   const markReturned = useMutation(api.loans.markReturned);
@@ -43,7 +46,7 @@ export const LoanActions = ({ loan, side }: { loan: Loan; side: Side }) => {
     <div className="flex flex-wrap items-center gap-2">
       {side === "lender" && is(LOAN_STATUS.pending) && (
         <>
-          <Button disabled={pending} onClick={() => void run(() => approve(id))}>
+          <Button disabled={pending} onClick={() => setApproving(true)}>
             {COPY.approve}
           </Button>
           <Button variant="danger" disabled={pending} onClick={() => void run(() => decline(id))}>
@@ -62,6 +65,9 @@ export const LoanActions = ({ loan, side }: { loan: Loan; side: Side }) => {
         </Button>
       )}
       <ErrorText message={error} />
+      <Modal open={approving} title={COPY.approveTitle} onClose={() => setApproving(false)}>
+        {approving && <ApproveLoanForm loanId={loan._id} onDone={() => setApproving(false)} />}
+      </Modal>
     </div>
   );
 };

@@ -35,5 +35,8 @@ export const listAllLoans = (ctx: QueryCtx) => ctx.db.query("loans").order("desc
 
 export const insertLoan = (ctx: MutationCtx, loan: NewLoan) => ctx.db.insert("loans", loan);
 
+export const setLenderNote = (ctx: MutationCtx, id: Id<"loans">, lenderNote: string) =>
+  ctx.db.patch("loans", id, { lenderNote });
+
 export const setLoanStatus = (ctx: MutationCtx, id: Id<"loans">, status: Doc<"loans">["status"]) =>
   ctx.db.patch("loans", id, { status });

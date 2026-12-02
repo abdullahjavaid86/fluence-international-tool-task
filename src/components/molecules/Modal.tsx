@@ -1,0 +1,39 @@
+"use client";
+
+import { useEffect, useRef, type ReactNode } from "react";
+import { COPY } from "@constants/copy";
+
+type Props = { open: boolean; title: ReactNode; onClose: () => void; children: ReactNode };
+
+// Native <dialog> gives focus trapping, Escape to close and a backdrop for free.
+export const Modal = ({ open, title, onClose, children }: Props) => {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (open) ref.current?.showModal();
+    else ref.current?.close();
+  }, [open]);
+
+  return (
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      onClick={(event) => event.target === ref.current && onClose()}
+      className="m-auto w-full max-w-lg rounded-lg bg-panel p-0 text-ink backdrop:bg-ink/50"
+    >
+      <div className="flex flex-col gap-4 p-6">
+        <div className="flex items-start justify-between gap-4">
+          <h2 className="font-display text-xl font-bold">{title}</h2>
+          <button
+            type="button"
+            aria-label={COPY.close}
+            onClick={onClose}
+            className="text-xl text-ink-soft hover:text-ink"
+          >
+            ×
+          </button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  );
+};

@@ -30,6 +30,10 @@ export default defineSchema({
     startDate: v.string(),
     endDate: v.string(),
     status: literals(LOAN_STATUSES),
+    // Optional only so loans created before these fields existed stay valid.
+    address: v.optional(v.string()),
+    borrowerNote: v.optional(v.string()),
+    lenderNote: v.optional(v.string()),
   })
     .index("by_tool", ["toolId"])
     .index("by_borrower", ["borrowerId"])

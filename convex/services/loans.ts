@@ -11,6 +11,8 @@ import {
 } from "../../constants/loans";
 import { requireAdmin, requireUser } from "../lib/auth";
 import { fail } from "../lib/errors";
+import { cleanText } from "../lib/text";
+import { TEXT_LIMITS } from "../../constants/app";
 import { daysBetween, overlaps, today } from "../lib/dates";
 import { getTool } from "../repositories/tools";
 import { getUser } from "../repositories/users";
@@ -22,6 +24,7 @@ import {
   listLoansByLender,
   listLoansByStatus,
   listLoansForTool,
+  setLenderNote,
   setLoanStatus,
 } from "../repositories/loans";
 import { emitLoanEvent, firstName, reminderKeyFor, type LoanEvent } from "./automation";
@@ -86,6 +89,9 @@ const describeLoan = async (ctx: QueryCtx, loan: Loan) => {
     startDate: loan.startDate,
     endDate: loan.endDate,
     status: loan.status,
+    address: loan.address ?? "",
+    borrowerNote: loan.borrowerNote ?? "",
+    lenderNote: loan.lenderNote ?? "",
     toolName: tool?.name ?? "",
     borrowerName: borrower?.name ?? "",
     lenderName: lender?.name ?? "",
@@ -102,23 +108,26 @@ const describeLoan = async (ctx: QueryCtx, loan: Loan) => {
 const describeAll = (ctx: QueryCtx, loans: Loan[]) =>
   Promise.all(loans.map((loan) => describeLoan(ctx, loan)));
 
-export const requestLoan = async (ctx: MutationCtx, args: Range & { toolId: Id<"tools"> }) => {
+type LoanRequest = Range & { toolId: Id<"tools">; address: string; note?: string };
+
+export const requestLoan = async (ctx: MutationCtx, { note = "", ...args }: LoanRequest) => {
   const user = await requireUser(ctx);
   const tool = await requireTool(ctx, args.toolId);
   if (tool.ownerId === user._id) fail(ERRORS.ownTool);
   validateRange(args);
-  const loan = {
+  const id = await insertLoan(ctx, {
     ...args,
+    address: cleanText(args.address, "Address", TEXT_LIMITS.address),
+    borrowerNote: cleanText(note, "Note", TEXT_LIMITS.loanNote, false),
     borrowerId: user._id,
     lenderId: tool.ownerId,
     status: LOAN_STATUS.pending,
-  };
-  const id = await insertLoan(ctx, loan);
+  });
   await emitLoanEvent(ctx, id, LOAN_EVENT.requested);
   return id;
 };
 
-export const approveLoan = async (ctx: MutationCtx, id: Id<"loans">) => {
+export const approveLoan = async (ctx: MutationCtx, id: Id<"loans">, note: string) => {
   const loan = await requireParty(ctx, id, "lenderId");
   if (!isPending(loan)) fail(ERRORS.wrongStatus);
   if (loan.endDate < today()) fail(ERRORS.datesPassed);
@@ -126,6 +135,7 @@ export const approveLoan = async (ctx: MutationCtx, id: Id<"loans">) => {
     (other) => isApproved(other) && overlaps(other, loan),
   );
   if (clash) fail(ERRORS.overlap);
+  await setLenderNote(ctx, loan._id, cleanText(note, "Note", TEXT_LIMITS.loanNote, false));
   await moveLoan(ctx, loan, LOAN_STATUS.approved, LOAN_EVENT.approved);
 };
 

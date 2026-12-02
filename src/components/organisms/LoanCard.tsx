@@ -7,6 +7,7 @@ import { StatusBadge } from "../molecules/StatusBadge";
 import { TrustedBadge } from "../molecules/TrustedBadge";
 import { LoanActions } from "./LoanActions";
 import { RichText } from "../atoms/RichText";
+import { LoanDetails } from "../molecules/LoanDetails";
 
 export type Loan = FunctionReturnType<typeof api.loans.incoming>[number];
 export type Side = "borrower" | "lender" | "admin";
@@ -35,6 +36,11 @@ export const LoanCard = ({ loan, side }: { loan: Loan; side: Side }) => (
         </>
       )}
     </div>
+    <LoanDetails
+      address={loan.address}
+      borrowerNote={loan.borrowerNote}
+      lenderNote={loan.lenderNote}
+    />
     <ActivityList items={loan.activity} />
     {side !== "admin" && <LoanActions loan={loan} side={side} />}
   </article>

@@ -11,6 +11,8 @@ import { ToolStatus } from "../molecules/ToolStatus";
 import { ToolTag } from "../molecules/ToolTag";
 import { TrustedBadge } from "../molecules/TrustedBadge";
 import { RequestLoanForm } from "./RequestLoanForm";
+import { Modal } from "../molecules/Modal";
+import { RichText } from "../atoms/RichText";
 
 type Tool = FunctionReturnType<typeof api.tools.listAll>[number];
 
@@ -31,12 +33,14 @@ export const BrowseToolCard = ({ tool }: { tool: Tool }) => {
         <RatingSummary label={COPY.toolRatingLabel} rating={tool.toolRating} />
         <RatingSummary label={COPY.lenderRatingLabel} rating={tool.lenderRating} />
       </div>
-      {!tool.isMine &&
-        (requesting ? (
-          <RequestLoanForm toolId={tool._id} />
-        ) : (
-          <Button onClick={() => setRequesting(true)}>{COPY.requestCta}</Button>
-        ))}
+      {!tool.isMine && <Button onClick={() => setRequesting(true)}>{COPY.requestCta}</Button>}
+      <Modal
+        open={requesting}
+        title={<RichText text={COPY.requestTitle(tool.name)} />}
+        onClose={() => setRequesting(false)}
+      >
+        {requesting && <RequestLoanForm toolId={tool._id} onDone={() => setRequesting(false)} />}
+      </Modal>
     </ToolTag>
   );
 };

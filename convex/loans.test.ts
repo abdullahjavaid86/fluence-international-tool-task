@@ -10,6 +10,7 @@ const drill = {
   condition: "Good",
   description: "",
 } as const;
+const ADDRESS = "12 Elm Street";
 const day = (offset: number) =>
   new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 
@@ -19,7 +20,7 @@ const world = async () => {
   const borrower = await asUser(t, "Bo");
   const toolId = await lender.as.mutation(api.tools.create, drill);
   const request = (who = borrower, startDate = day(1), endDate = day(3)) =>
-    who.as.mutation(api.loans.request, { toolId, startDate, endDate });
+    who.as.mutation(api.loans.request, { toolId, startDate, endDate, address: ADDRESS });
   return { t, lender, borrower, toolId, request };
 };
 
@@ -169,4 +170,39 @@ test("borrower cannot cancel an approved request", async () => {
   const id = await request();
   await lender.as.mutation(api.loans.approve, { id });
   await expect(borrower.as.mutation(api.loans.cancel, { id })).rejects.toThrow("can't be changed");
+});
+
+test("request requires an address and keeps the borrower's note", async () => {
+  const { borrower, lender, toolId } = await world();
+  const ask = (address: string, note?: string) =>
+    borrower.as.mutation(api.loans.request, {
+      toolId,
+      startDate: day(1),
+      endDate: day(2),
+      address,
+      ...(note === undefined ? {} : { note }),
+    });
+  await expect(ask("   ")).rejects.toThrow("Address is required");
+  await expect(ask("x".repeat(300))).rejects.toThrow("too long");
+  await ask("  12 Elm Street  ", "Pick up after 6pm");
+  const [loan] = await lender.as.query(api.loans.incoming, {});
+  expect(loan).toMatchObject({
+    address: "12 Elm Street",
+    borrowerNote: "Pick up after 6pm",
+    lenderNote: "",
+  });
+});
+
+test("approval note is shown to the borrower and the lender", async () => {
+  const { borrower, lender, request } = await world();
+  const id = await request();
+  await lender.as.mutation(api.loans.approve, { id, note: "Key is under the mat" });
+  const [mine] = await borrower.as.query(api.loans.myRequests, {});
+  const [theirs] = await lender.as.query(api.loans.incoming, {});
+  for (const loan of [mine, theirs])
+    expect(loan).toMatchObject({
+      address: ADDRESS,
+      borrowerNote: "",
+      lenderNote: "Key is under the mat",
+    });
 });

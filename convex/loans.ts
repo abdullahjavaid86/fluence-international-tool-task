@@ -14,11 +14,20 @@ import {
 const byId = { id: v.id("loans") };
 
 export const request = mutation({
-  args: { toolId: v.id("tools"), startDate: v.string(), endDate: v.string() },
+  args: {
+    toolId: v.id("tools"),
+    startDate: v.string(),
+    endDate: v.string(),
+    address: v.string(),
+    note: v.optional(v.string()),
+  },
   handler: requestLoan,
 });
 
-export const approve = mutation({ args: byId, handler: (ctx, { id }) => approveLoan(ctx, id) });
+export const approve = mutation({
+  args: { ...byId, note: v.optional(v.string()) },
+  handler: (ctx, { id, note }) => approveLoan(ctx, id, note ?? ""),
+});
 
 export const decline = mutation({ args: byId, handler: (ctx, { id }) => declineLoan(ctx, id) });
 
