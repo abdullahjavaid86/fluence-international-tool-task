@@ -15,7 +15,8 @@ export const ERRORS = {
     `This tool is already booked from ${start} to ${end}. Pick dates outside that range.`,
   overlap: "Those dates overlap an approved loan for this tool.",
   wrongStatus: "This request can't be changed anymore.",
-  toolOut: "This tool is lent out right now. Try again after it's returned.",
+  hasApprovedBooking: (start: string, end: string) =>
+    `This tool has an approved booking from ${start} to ${end}. It can be removed once that loan is returned.`,
   notReturned: "You can review a loan once it has been returned.",
   alreadyReviewed: "You've already reviewed this loan.",
   badStars: (min: number, max: number) => `Pick between ${min} and ${max} stars.`,

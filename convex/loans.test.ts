@@ -119,18 +119,28 @@ test("remove blocked while on loan", async () => {
   const { lender, request, borrower, toolId } = await world();
   const id = await request(borrower, day(0), day(2));
   await lender.as.mutation(api.loans.approve, { id });
-  await expect(lender.as.mutation(api.tools.remove, { id: toolId })).rejects.toThrow("lent out");
+  await expect(lender.as.mutation(api.tools.remove, { id: toolId })).rejects.toThrow(
+    `approved booking from ${day(0)} to ${day(2)}`,
+  );
 });
 
-test("remove cancels upcoming loans", async () => {
+test("remove blocked by an upcoming approved booking, for admins too", async () => {
+  const { t, lender, request, borrower, toolId } = await world();
+  const id = await request(borrower, day(5), day(6));
+  await lender.as.mutation(api.loans.approve, { id });
+  const admin = await asUser(t, "Ada", ROLE.admin);
+  for (const who of [lender, admin])
+    await expect(who.as.mutation(api.tools.remove, { id: toolId })).rejects.toThrow(
+      `approved booking from ${day(5)} to ${day(6)}`,
+    );
+});
+
+test("remove cancels pending requests", async () => {
   const { lender, request, borrower, toolId } = await world();
   const pending = await request(borrower, day(1), day(2));
-  const upcoming = await request(borrower, day(5), day(6));
-  await lender.as.mutation(api.loans.approve, { id: upcoming });
   await lender.as.mutation(api.tools.remove, { id: toolId });
   const loans = await borrower.as.query(api.loans.myRequests, {});
-  expect(loans.map((loan) => loan.status)).toEqual([LOAN_STATUS.cancelled, LOAN_STATUS.cancelled]);
-  expect(loans.map((loan) => loan._id).toSorted()).toEqual([pending, upcoming].toSorted());
+  expect(loans).toMatchObject([{ _id: pending, status: LOAN_STATUS.cancelled }]);
 });
 
 test("rejects approving a request whose dates have passed", async () => {

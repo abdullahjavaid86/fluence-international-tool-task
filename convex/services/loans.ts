@@ -29,7 +29,7 @@ import {
 } from "../repositories/loans";
 import { emitLoanEvent, firstName, reminderKeyFor, type LoanEvent } from "./automation";
 import { findEventByKey, listEventsForLoan } from "../repositories/automationEvents";
-import { isToolOut, requireTool } from "./shared";
+import { requireTool } from "./shared";
 import { borrowerRating } from "./ratings";
 import { findBorrowerReview, findLoanReview } from "../repositories/reviews";
 
@@ -44,8 +44,6 @@ const isDate = (value: string) =>
   new Date(value).toISOString().startsWith(value);
 const isPending = (loan: Loan) => loan.status === LOAN_STATUS.pending;
 const isApproved = (loan: Loan) => loan.status === LOAN_STATUS.approved;
-const isUpcoming = (loan: Loan) =>
-  isPending(loan) || (isApproved(loan) && loan.startDate > today());
 
 const validateRange = ({ startDate, endDate }: Range) => {
   if (!isDate(startDate) || !isDate(endDate)) fail(ERRORS.badDate);
@@ -157,9 +155,10 @@ export const returnLoan = async (ctx: MutationCtx, id: Id<"loans">) => {
 };
 
 export const cancelLoansForTool = async (ctx: MutationCtx, toolId: Id<"tools">) => {
-  if (await isToolOut(ctx, toolId)) fail(ERRORS.toolOut);
-  const upcoming = (await listLoansForTool(ctx, toolId)).filter(isUpcoming);
-  for (const loan of upcoming)
+  const loans = await listLoansForTool(ctx, toolId);
+  const booked = loans.find(isApproved);
+  if (booked) fail(ERRORS.hasApprovedBooking(booked.startDate, booked.endDate));
+  for (const loan of loans.filter(isPending))
     await moveLoan(ctx, loan, LOAN_STATUS.cancelled, LOAN_EVENT.toolRemoved);
 };
 
