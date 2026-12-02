@@ -50,7 +50,7 @@ If the email already exists, the user is promoted and the password is left alone
 
 ## How to test it
 
-**Automated:** `pnpm check` runs oxlint, oxfmt, `tsc` and 76 Vitest tests (Convex functions run in-memory with `convex-test`): RBAC, booking rules, overlap checks, reviews, HMAC signing/verification, signed HTTP endpoints, idempotent write-backs.
+**Automated:** `pnpm check` runs oxlint, oxfmt, `tsc` and 80 Vitest tests (Convex functions run in-memory with `convex-test`): RBAC, booking rules, overlap checks, reviews, HMAC signing/verification, signed HTTP endpoints, idempotent write-backs.
 
 **By hand (two browsers or one normal + one private window):**
 
