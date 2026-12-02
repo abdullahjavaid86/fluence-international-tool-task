@@ -10,6 +10,7 @@ import { Stars } from "../atoms/Stars";
 import { TrustedBadge } from "../molecules/TrustedBadge";
 import { AdminTable } from "./AdminTable";
 import { LoanList } from "./LoanList";
+import { RichText } from "../atoms/RichText";
 
 const ROW = "flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm";
 
@@ -26,7 +27,9 @@ export const AdminListings = () => {
       render={(tool) => (
         <li key={tool._id} className={ROW}>
           <span>
-            <strong>{tool.name}</strong>{" "}
+            <strong>
+              <RichText text={tool.name} />
+            </strong>{" "}
             <span className="text-ink-soft">
               {tool.category}, {COPY.lentBy(tool.ownerName).toLowerCase()}
             </span>

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { RichText } from "../atoms/RichText";
 
 const TAG_SHAPE = "polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%, 0 14px)";
 
@@ -16,7 +17,9 @@ export const ToolTag = ({ name, category, children }: Props) => (
     />
     <div>
       <p className="text-xs font-medium text-ink-soft">{category}</p>
-      <h3 className="font-display text-lg leading-snug font-bold">{name}</h3>
+      <h3 className="font-display text-lg leading-snug font-bold">
+        <RichText text={name} />
+      </h3>
     </div>
     {children}
   </article>

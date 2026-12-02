@@ -6,6 +6,7 @@ import { RatingSummary } from "../molecules/RatingSummary";
 import { StatusBadge } from "../molecules/StatusBadge";
 import { TrustedBadge } from "../molecules/TrustedBadge";
 import { LoanActions } from "./LoanActions";
+import { RichText } from "../atoms/RichText";
 
 export type Loan = FunctionReturnType<typeof api.loans.incoming>[number];
 export type Side = "borrower" | "lender" | "admin";
@@ -13,7 +14,9 @@ export type Side = "borrower" | "lender" | "admin";
 export const LoanCard = ({ loan, side }: { loan: Loan; side: Side }) => (
   <article className="flex flex-col gap-3 rounded-lg border border-line bg-panel p-4">
     <div className="flex flex-wrap items-baseline justify-between gap-2">
-      <h3 className="font-display text-lg font-bold">{loan.toolName}</h3>
+      <h3 className="font-display text-lg font-bold">
+        <RichText text={loan.toolName} />
+      </h3>
       <StatusBadge status={loan.status} />
     </div>
     <p className="text-sm">
