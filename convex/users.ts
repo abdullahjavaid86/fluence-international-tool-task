@@ -1,12 +1,13 @@
-import { internalMutation, mutation, query } from "./_generated/server";
+import { action, internalMutation, query } from "./_generated/server";
 import { v } from "convex/values";
-import { currentProfile, syncFromIdentity, upsertAdmin } from "./services/users";
+import { currentProfile, saveProfile as save, syncProfile, upsertAdmin } from "./services/users";
 
-export const syncMe = mutation({ args: {}, handler: syncFromIdentity });
+const profile = { clerkId: v.string(), email: v.string(), name: v.string() };
+
+export const syncMe = action({ args: {}, handler: syncProfile });
+
+export const saveProfile = internalMutation({ args: profile, handler: save });
 
 export const me = query({ args: {}, handler: currentProfile });
 
-export const makeAdmin = internalMutation({
-  args: { clerkId: v.string(), email: v.string(), name: v.string() },
-  handler: upsertAdmin,
-});
+export const makeAdmin = internalMutation({ args: profile, handler: upsertAdmin });

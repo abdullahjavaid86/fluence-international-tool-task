@@ -13,6 +13,7 @@ import type * as automation from "../automation.js";
 import type * as http from "../http.js";
 import type * as integrations from "../integrations.js";
 import type * as lib_auth from "../lib/auth.js";
+import type * as lib_clerk from "../lib/clerk.js";
 import type * as lib_dates from "../lib/dates.js";
 import type * as lib_errors from "../lib/errors.js";
 import type * as lib_hmac from "../lib/hmac.js";
@@ -53,6 +54,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   integrations: typeof integrations;
   "lib/auth": typeof lib_auth;
+  "lib/clerk": typeof lib_clerk;
   "lib/dates": typeof lib_dates;
   "lib/errors": typeof lib_errors;
   "lib/hmac": typeof lib_hmac;

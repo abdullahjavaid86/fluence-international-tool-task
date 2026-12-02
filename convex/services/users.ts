@@ -1,19 +1,20 @@
-import type { MutationCtx, QueryCtx } from "../_generated/server";
+import type { ActionCtx, MutationCtx, QueryCtx } from "../_generated/server";
+import { internal } from "../_generated/api";
 import { ROLE } from "../../constants/roles";
 import { ERRORS } from "../../constants/errors";
 import { findUserByClerkId, insertUser, patchUser } from "../repositories/users";
 import { getCurrentUser } from "../lib/auth";
 import { fail } from "../lib/errors";
+import { fetchClerkProfile } from "../lib/clerk";
 
 type Profile = { clerkId: string; email: string; name: string };
 
-export const syncFromIdentity = async (ctx: MutationCtx) => {
+export const syncProfile = async (ctx: ActionCtx) => {
   const identity = (await ctx.auth.getUserIdentity()) ?? fail(ERRORS.notSignedIn);
-  const profile = {
-    clerkId: identity.subject,
-    email: identity.email ?? "",
-    name: identity.name ?? identity.email ?? "",
-  };
+  await ctx.runMutation(internal.users.saveProfile, await fetchClerkProfile(identity.subject));
+};
+
+export const saveProfile = async (ctx: MutationCtx, profile: Profile) => {
   const existing = await findUserByClerkId(ctx, profile.clerkId);
   if (existing) return await patchUser(ctx, existing._id, profile);
   await insertUser(ctx, { ...profile, role: ROLE.user, isTrustedLender: false });

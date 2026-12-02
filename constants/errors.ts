@@ -1,6 +1,7 @@
 export const ERRORS = {
   notSignedIn: "Please sign in first.",
   adminOnly: "Only admins can do that.",
+  clerkLookup: (status: number) => `Clerk profile lookup failed (${status}).`,
   notFound: "We couldn't find that.",
   forbidden: "You can't change something that isn't yours.",
   ownTool: "You can't borrow your own tool.",
