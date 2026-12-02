@@ -1,0 +1,38 @@
+import type { FunctionReturnType } from "convex/server";
+import type { api } from "@convex/_generated/api";
+import { COPY } from "@constants/copy";
+import { ActivityList } from "../molecules/ActivityList";
+import { RatingSummary } from "../molecules/RatingSummary";
+import { StatusBadge } from "../molecules/StatusBadge";
+import { TrustedBadge } from "../molecules/TrustedBadge";
+import { LoanActions } from "./LoanActions";
+
+export type Loan = FunctionReturnType<typeof api.loans.incoming>[number];
+export type Side = "borrower" | "lender" | "admin";
+
+export const LoanCard = ({ loan, side }: { loan: Loan; side: Side }) => (
+  <article className="flex flex-col gap-3 rounded-lg border border-line bg-panel p-4">
+    <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <h3 className="font-display text-lg font-bold">{loan.toolName}</h3>
+      <StatusBadge status={loan.status} />
+    </div>
+    <p className="text-sm">
+      {loan.startDate} – {loan.endDate}
+    </p>
+    <div className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+      {side !== "lender" && (
+        <>
+          {COPY.lentBy(loan.lenderName)} <TrustedBadge trusted={loan.lenderIsTrusted} />
+        </>
+      )}
+      {side !== "borrower" && (
+        <>
+          {COPY.requestedBy(loan.borrowerName)}
+          <RatingSummary label={COPY.borrowerRatingLabel} rating={loan.borrowerRating} />
+        </>
+      )}
+    </div>
+    <ActivityList items={loan.activity} />
+    {side !== "admin" && <LoanActions loan={loan} side={side} />}
+  </article>
+);
