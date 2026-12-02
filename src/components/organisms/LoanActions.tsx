@@ -3,6 +3,7 @@
 import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { COPY } from "@constants/copy";
+import { today } from "@convex/lib/dates";
 import { LOAN_STATUS } from "@constants/loans";
 import { BORROWER_REVIEW_FIELDS, LOAN_REVIEW_FIELDS } from "@constants/reviews";
 import { useAction } from "@/hooks/useAction";
@@ -10,8 +11,6 @@ import { Button } from "../atoms/Button";
 import { ErrorText } from "../molecules/ErrorText";
 import type { Loan, Side } from "./LoanCard";
 import { ReviewForm } from "./ReviewForm";
-
-const today = () => new Date().toISOString().slice(0, 10);
 
 export const LoanActions = ({ loan, side }: { loan: Loan; side: Side }) => {
   const { run, error, pending } = useAction();

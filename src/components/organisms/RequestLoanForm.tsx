@@ -5,13 +5,12 @@ import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { COPY } from "@constants/copy";
+import { today } from "@convex/lib/dates";
 import { useAction } from "@/hooks/useAction";
 import { Button } from "../atoms/Button";
 import { Input } from "../atoms/Input";
 import { ErrorText } from "../molecules/ErrorText";
 import { FormField } from "../molecules/FormField";
-
-const today = () => new Date().toISOString().slice(0, 10);
 
 export const RequestLoanForm = ({ toolId }: { toolId: Id<"tools"> }) => {
   const [range, setRange] = useState({ startDate: today(), endDate: today() });

@@ -13,7 +13,7 @@ import { Textarea } from "../atoms/Textarea";
 import { ErrorText } from "../molecules/ErrorText";
 import { FormField } from "../molecules/FormField";
 
-export type ToolValues = {
+type ToolValues = {
   name: string;
   category: (typeof CATEGORIES)[number];
   condition: (typeof CONDITIONS)[number];

@@ -7,7 +7,7 @@ import { today } from "../lib/dates";
 import { getTool } from "../repositories/tools";
 import { listLoansForTool } from "../repositories/loans";
 
-export const isLoanOut = (loan: Doc<"loans">) =>
+const isLoanOut = (loan: Doc<"loans">) =>
   loan.status === LOAN_STATUS.approved && loan.startDate <= today();
 
 export const isToolOut = async (ctx: QueryCtx, toolId: Id<"tools">) =>

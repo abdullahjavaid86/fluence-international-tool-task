@@ -23,7 +23,7 @@ export const NotificationBell = () => {
         onClick={() => setOpen(!open)}
         className="relative rounded-md p-2 hover:bg-ink/5"
       >
-        <span aria-hidden>🔔</span>
+        <span aria-hidden>{COPY.bellIcon}</span>
         {unread > 0 && (
           <span className="absolute -top-0.5 -right-0.5 rounded-full bg-stop px-1.5 text-[11px] font-bold text-white">
             {unread}

@@ -52,6 +52,7 @@ export const COPY = {
   reviewThanks: "Thanks for your review.",
   notePlaceholder: "Add a note (optional)",
   notificationsTitle: "Notifications",
+  bellIcon: "🔔",
   notificationsEmpty: "You're all caught up.",
   markAllRead: "Mark all as read",
   adminTitle: "Admin",
