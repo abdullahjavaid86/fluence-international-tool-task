@@ -1,10 +1,15 @@
-import { APP_NAME, APP_TAGLINE } from "@constants/app";
+import { COPY } from "@constants/copy";
+import { Hero } from "@/components/organisms/Hero";
+import { PublicToolList } from "@/components/organisms/PublicToolList";
 
 export default function Home() {
   return (
-    <main className="p-8">
-      <h1 className="text-3xl font-semibold">{APP_NAME}</h1>
-      <p>{APP_TAGLINE}</p>
-    </main>
+    <>
+      <Hero />
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-12">
+        <h2 className="mb-6 font-display text-2xl font-bold">{COPY.publicListTitle}</h2>
+        <PublicToolList />
+      </main>
+    </>
   );
 }
