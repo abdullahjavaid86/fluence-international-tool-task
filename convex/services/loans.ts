@@ -23,8 +23,8 @@ import {
   listLoansForTool,
   setLoanStatus,
 } from "../repositories/loans";
-import { emitLoanEvent, firstName, type LoanEvent } from "./automation";
-import { listEventsForLoan } from "../repositories/automationEvents";
+import { emitLoanEvent, firstName, reminderKeyFor, type LoanEvent } from "./automation";
+import { findEventByKey, listEventsForLoan } from "../repositories/automationEvents";
 import { isToolOut, requireTool } from "./shared";
 import { borrowerRating } from "./ratings";
 import { findBorrowerReview, findLoanReview } from "../repositories/reviews";
@@ -147,23 +147,30 @@ export const everyLoan = async (ctx: QueryCtx) => {
   return describeAll(ctx, await listAllLoans(ctx));
 };
 
+const remindedToday = async (ctx: QueryCtx, loan: Loan) =>
+  (await findEventByKey(ctx, reminderKeyFor(loan._id, today()))) !== null;
+
+// Loans already reminded today are skipped, so re-running the workflow never emails twice.
 export const overdueLoans = async (ctx: QueryCtx) => {
-  const overdue = (await listLoansByStatus(ctx, LOAN_STATUS.approved)).filter(
+  const late = (await listLoansByStatus(ctx, LOAN_STATUS.approved)).filter(
     (loan) => loan.endDate < today(),
   );
+  const reminded = await Promise.all(late.map((loan) => remindedToday(ctx, loan)));
   return await Promise.all(
-    overdue.map(async (loan) => {
-      const [borrower, tool] = await Promise.all([
-        getUser(ctx, loan.borrowerId),
-        getTool(ctx, loan.toolId),
-      ]);
-      return {
-        loanId: loan._id,
-        recipient: { email: borrower?.email ?? "", firstName: firstName(borrower?.name ?? "") },
-        toolName: tool?.name ?? "",
-        endDate: loan.endDate,
-        daysOverdue: daysBetween(loan.endDate, today()),
-      };
-    }),
+    late
+      .filter((_, i) => !reminded[i])
+      .map(async (loan) => {
+        const [borrower, tool] = await Promise.all([
+          getUser(ctx, loan.borrowerId),
+          getTool(ctx, loan.toolId),
+        ]);
+        return {
+          loanId: loan._id,
+          recipient: { email: borrower?.email ?? "", firstName: firstName(borrower?.name ?? "") },
+          toolName: tool?.name ?? "",
+          endDate: loan.endDate,
+          daysOverdue: daysBetween(loan.endDate, today()),
+        };
+      }),
   );
 };

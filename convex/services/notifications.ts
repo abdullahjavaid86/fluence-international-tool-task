@@ -13,7 +13,7 @@ import {
   listUnread,
   markRead,
 } from "../repositories/notifications";
-import { eventKeyFor, type LoanEvent } from "./automation";
+import { eventKeyFor, reminderKeyFor, type LoanEvent } from "./automation";
 
 const notify = async (
   ctx: MutationCtx,
@@ -50,7 +50,7 @@ export const recordReminder = async (
   ctx: MutationCtx,
   { loanId, date, emailed }: { loanId: Id<"loans">; date: string; emailed: boolean },
 ) => {
-  const eventKey = `${loanId}:reminder:${date}`;
+  const eventKey = reminderKeyFor(loanId, date);
   if (!(await notify(ctx, loanId, LOAN_EVENT.overdue, eventKey))) return false;
   await recordEvent(ctx, {
     loanId,

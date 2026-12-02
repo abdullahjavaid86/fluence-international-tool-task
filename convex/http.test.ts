@@ -149,3 +149,12 @@ test("unknown loan returns 404", async () => {
     404,
   );
 });
+
+test("overdue endpoint skips loans already reminded today", async () => {
+  const { t } = await world();
+  const fetchOverdue = async () =>
+    (await (await t.fetch(HTTP_ROUTES.overdueLoans, await signedInit("GET"))).json()).loans;
+  const [loan] = await fetchOverdue();
+  await post(t, HTTP_ROUTES.reminders, { loanId: loan.loanId, date: day(0), emailed: true });
+  expect(await fetchOverdue()).toEqual([]);
+});

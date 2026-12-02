@@ -13,6 +13,8 @@ export const firstName = (name: string) => name.split(" ")[0] ?? name;
 
 export const eventKeyFor = (loanId: Id<"loans">, event: LoanEvent) => `${loanId}:${event}`;
 
+export const reminderKeyFor = (loanId: Id<"loans">, date: string) => `${loanId}:reminder:${date}`;
+
 // Only the fields n8n needs to notify one person; no ids of other users, no notes.
 export const emitLoanEvent = async (ctx: MutationCtx, loanId: Id<"loans">, event: LoanEvent) => {
   const loan = await getLoan(ctx, loanId);
