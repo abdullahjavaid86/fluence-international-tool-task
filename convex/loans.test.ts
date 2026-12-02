@@ -127,3 +127,18 @@ test("remove cancels upcoming loans", async () => {
   expect(loans.map((loan) => loan.status)).toEqual([LOAN_STATUS.cancelled, LOAN_STATUS.cancelled]);
   expect(loans.map((loan) => loan._id).toSorted()).toEqual([pending, upcoming].toSorted());
 });
+
+test("rejects approving a request whose dates have passed", async () => {
+  const { t, lender, borrower, toolId } = await world();
+  const id = await t.run((ctx) =>
+    ctx.db.insert("loans", {
+      toolId,
+      borrowerId: borrower.id,
+      lenderId: lender.id,
+      startDate: day(-4),
+      endDate: day(-1),
+      status: LOAN_STATUS.pending,
+    }),
+  );
+  await expect(lender.as.mutation(api.loans.approve, { id })).rejects.toThrow("already passed");
+});

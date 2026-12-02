@@ -70,7 +70,7 @@ const transition = async (
   await moveLoan(ctx, loan, status, event);
 };
 
-export const describeLoan = async (ctx: QueryCtx, loan: Loan) => {
+const describeLoan = async (ctx: QueryCtx, loan: Loan) => {
   const [tool, borrower, lender] = await Promise.all([
     getTool(ctx, loan.toolId),
     getUser(ctx, loan.borrowerId),
@@ -113,6 +113,7 @@ export const requestLoan = async (ctx: MutationCtx, args: Range & { toolId: Id<"
 export const approveLoan = async (ctx: MutationCtx, id: Id<"loans">) => {
   const loan = await requireParty(ctx, id, "lenderId");
   if (!isPending(loan)) fail(ERRORS.wrongStatus);
+  if (loan.endDate < today()) fail(ERRORS.datesPassed);
   const clash = (await listLoansForTool(ctx, loan.toolId)).some(
     (other) => isApproved(other) && overlaps(other, loan),
   );
