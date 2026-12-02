@@ -108,6 +108,11 @@ const describeLoan = async (ctx: QueryCtx, loan: Loan) => {
 const describeAll = (ctx: QueryCtx, loans: Loan[]) =>
   Promise.all(loans.map((loan) => describeLoan(ctx, loan)));
 
+const findApprovedClash = async (ctx: QueryCtx, range: Range & { toolId: Id<"tools"> }) =>
+  (await listLoansForTool(ctx, range.toolId)).find(
+    (other) => isApproved(other) && overlaps(other, range),
+  );
+
 type LoanRequest = Range & { toolId: Id<"tools">; address: string; note?: string };
 
 export const requestLoan = async (ctx: MutationCtx, { note = "", ...args }: LoanRequest) => {
@@ -115,6 +120,8 @@ export const requestLoan = async (ctx: MutationCtx, { note = "", ...args }: Loan
   const tool = await requireTool(ctx, args.toolId);
   if (tool.ownerId === user._id) fail(ERRORS.ownTool);
   validateRange(args);
+  const clash = await findApprovedClash(ctx, args);
+  if (clash) fail(ERRORS.alreadyBooked(clash.startDate, clash.endDate));
   const id = await insertLoan(ctx, {
     ...args,
     address: cleanText(args.address, "Address", TEXT_LIMITS.address),
@@ -131,10 +138,7 @@ export const approveLoan = async (ctx: MutationCtx, id: Id<"loans">, note: strin
   const loan = await requireParty(ctx, id, "lenderId");
   if (!isPending(loan)) fail(ERRORS.wrongStatus);
   if (loan.endDate < today()) fail(ERRORS.datesPassed);
-  const clash = (await listLoansForTool(ctx, loan.toolId)).some(
-    (other) => isApproved(other) && overlaps(other, loan),
-  );
-  if (clash) fail(ERRORS.overlap);
+  if (await findApprovedClash(ctx, loan)) fail(ERRORS.overlap);
   await setLenderNote(ctx, loan._id, cleanText(note, "Note", TEXT_LIMITS.loanNote, false));
   await moveLoan(ctx, loan, LOAN_STATUS.approved, LOAN_EVENT.approved);
 };

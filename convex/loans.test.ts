@@ -206,3 +206,12 @@ test("approval note is shown to the borrower and the lender", async () => {
       lenderNote: "Key is under the mat",
     });
 });
+
+test("rejects a request that overlaps an approved booking", async () => {
+  const { t, lender, request } = await world();
+  const other = await asUser(t, "Oz");
+  const first = await request();
+  await lender.as.mutation(api.loans.approve, { id: first });
+  await expect(request(other, day(2), day(5))).rejects.toThrow(`${day(1)} to ${day(3)}`);
+  await expect(request(other, day(4), day(6))).resolves.toBeDefined();
+});

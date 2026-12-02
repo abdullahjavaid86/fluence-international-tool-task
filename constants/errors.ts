@@ -11,6 +11,8 @@ export const ERRORS = {
   tooManyDays: (max: number) => `Loans can last at most ${max} days.`,
   notStarted: "This loan hasn't started yet, so it can't be returned.",
   datesPassed: "These dates have already passed. Ask the borrower to send a new request.",
+  alreadyBooked: (start: string, end: string) =>
+    `This tool is already booked from ${start} to ${end}. Pick dates outside that range.`,
   overlap: "Those dates overlap an approved loan for this tool.",
   wrongStatus: "This request can't be changed anymore.",
   toolOut: "This tool is lent out right now. Try again after it's returned.",
