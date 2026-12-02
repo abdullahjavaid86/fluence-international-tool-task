@@ -9,10 +9,16 @@
  */
 
 import type * as lib_auth from "../lib/auth.js";
+import type * as lib_dates from "../lib/dates.js";
 import type * as lib_errors from "../lib/errors.js";
+import type * as lib_text from "../lib/text.js";
 import type * as lib_validators from "../lib/validators.js";
+import type * as repositories_loans from "../repositories/loans.js";
+import type * as repositories_tools from "../repositories/tools.js";
 import type * as repositories_users from "../repositories/users.js";
+import type * as services_tools from "../services/tools.js";
 import type * as services_users from "../services/users.js";
+import type * as tools from "../tools.js";
 import type * as users from "../users.js";
 
 import type {
@@ -23,10 +29,16 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   "lib/auth": typeof lib_auth;
+  "lib/dates": typeof lib_dates;
   "lib/errors": typeof lib_errors;
+  "lib/text": typeof lib_text;
   "lib/validators": typeof lib_validators;
+  "repositories/loans": typeof repositories_loans;
+  "repositories/tools": typeof repositories_tools;
   "repositories/users": typeof repositories_users;
+  "services/tools": typeof services_tools;
   "services/users": typeof services_users;
+  tools: typeof tools;
   users: typeof users;
 }>;
 

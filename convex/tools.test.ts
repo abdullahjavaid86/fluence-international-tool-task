@@ -1,0 +1,85 @@
+import { expect, test } from "vitest";
+import { api } from "./_generated/api";
+import { asUser, setup } from "./test.helpers";
+import { ROLE } from "../constants/roles";
+import { TOOL_STATUS } from "../constants/loans";
+
+const drill = {
+  name: "Drill",
+  category: "Power tools",
+  condition: "Good",
+  description: "18V",
+} as const;
+
+test("user can create and list own tool", async () => {
+  const t = setup();
+  const sam = await asUser(t);
+  await sam.as.mutation(api.tools.create, drill);
+  const mine = await sam.as.query(api.tools.mine, {});
+  expect(mine).toHaveLength(1);
+  expect(mine[0]).toMatchObject({ name: "Drill", status: TOOL_STATUS.available });
+});
+
+test("user cannot update another user's tool", async () => {
+  const t = setup();
+  const sam = await asUser(t);
+  const eve = await asUser(t, "Eve");
+  const id = await sam.as.mutation(api.tools.create, drill);
+  await expect(eve.as.mutation(api.tools.update, { id, ...drill, name: "Mine" })).rejects.toThrow(
+    "isn't yours",
+  );
+});
+
+test("user cannot remove another user's tool", async () => {
+  const t = setup();
+  const sam = await asUser(t);
+  const eve = await asUser(t, "Eve");
+  const id = await sam.as.mutation(api.tools.create, drill);
+  await expect(eve.as.mutation(api.tools.remove, { id })).rejects.toThrow("isn't yours");
+});
+
+test("admin can remove any tool", async () => {
+  const t = setup();
+  const sam = await asUser(t);
+  const admin = await asUser(t, "Ada", ROLE.admin);
+  const id = await sam.as.mutation(api.tools.create, drill);
+  await admin.as.mutation(api.tools.remove, { id });
+  expect(await t.query(api.tools.listPublic, {})).toHaveLength(0);
+});
+
+test("listPublic exposes only name and category", async () => {
+  const t = setup();
+  const sam = await asUser(t);
+  await sam.as.mutation(api.tools.create, drill);
+  const [tool] = await t.query(api.tools.listPublic, {});
+  expect(Object.keys(tool ?? {}).toSorted()).toEqual(["_id", "category", "name"]);
+});
+
+test("listAll filters by category", async () => {
+  const t = setup();
+  const sam = await asUser(t);
+  await sam.as.mutation(api.tools.create, drill);
+  await sam.as.mutation(api.tools.create, { ...drill, name: "Rake", category: "Garden" });
+  const garden = await sam.as.query(api.tools.listAll, { category: "Garden" });
+  expect(garden.map((tool) => tool.name)).toEqual(["Rake"]);
+});
+
+test("listAll requires sign-in", async () => {
+  await expect(setup().query(api.tools.listAll, {})).rejects.toThrow("sign in");
+});
+
+test("create rejects unknown category", async () => {
+  const t = setup();
+  const sam = await asUser(t);
+  await expect(
+    sam.as.mutation(api.tools.create, { ...drill, category: "Rockets" as "Garden" }),
+  ).rejects.toThrow(/Validator error/);
+});
+
+test("create rejects too-long name", async () => {
+  const t = setup();
+  const sam = await asUser(t);
+  await expect(
+    sam.as.mutation(api.tools.create, { ...drill, name: "x".repeat(200) }),
+  ).rejects.toThrow("too long");
+});

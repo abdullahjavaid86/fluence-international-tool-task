@@ -3,7 +3,7 @@ import { v } from "convex/values";
 import { ROLES } from "../constants/roles";
 import { LOAN_STATUSES } from "../constants/loans";
 import { AUTOMATION_KINDS, AUTOMATION_STATUSES } from "../constants/automation";
-import { literals } from "./lib/validators";
+import { literals, toolFields } from "./lib/validators";
 
 export default defineSchema({
   users: defineTable({
@@ -18,10 +18,7 @@ export default defineSchema({
 
   tools: defineTable({
     ownerId: v.id("users"),
-    name: v.string(),
-    category: v.string(),
-    condition: v.string(),
-    description: v.string(),
+    ...toolFields,
     deletedAt: v.optional(v.number()),
   })
     .index("by_owner", ["ownerId"])
