@@ -21,6 +21,7 @@ Reuse before adding: `ToolTag` is the one visual motif (manila hang tag) for too
 - Auth-only Convex queries use `useAuthedQuery(api.x.y, args)`, never raw `useQuery` (avoids throwing before the user row is synced).
 - Mutations go through `useAction().run(() => mutation(args))` to surface `ConvexError` text via `ErrorText`.
 - Clerk Core 3: `<Show when="signed-in">` / `<Show when="signed-out">`; route protection is in `src/proxy.ts` (`PROTECTED_ROUTES` in `constants/nav.ts`).
+- Tool names are limited HTML: render them with the `RichText` atom, never raw `dangerouslySetInnerHTML`.
 - No `alert`/`confirm`; use `ConfirmButton` for destructive actions.
 - Theme tokens are in `src/app/globals.css` (`ink`, `board`, `tag`, `hazard`, `go`, `stop`, `line`). Fonts: Bricolage Grotesque (display) and Public Sans (body).
 - Keep components small; don't export what isn't imported elsewhere.
