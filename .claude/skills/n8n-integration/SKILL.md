@@ -16,7 +16,7 @@ description: Use when touching n8n/workflows, scripts/n8n-import.sh, convex/http
 
 | id                 | name                    | role                                                                                          |
 | ------------------ | ----------------------- | --------------------------------------------------------------------------------------------- |
-| `lendloopLoanEvt1` | Loan event notification | webhook → verify → write in-app notification → Send email → respond                           |
+| `lendloopLoanEvt1` | Loan event notification | webhook → verify → write in-app notification → Send email only if `created` → respond         |
 | `lendloopOverdue1` | Overdue reminders       | daily 09:00 + "Run now" → fetch overdue → Send email per loan → write reminder                |
 | `lendloopSendMail` | Send email              | sub-workflow; single email template (Render email Code node); skips if `SMTP_ENABLED != true` |
 | `lendloopErrorWf1` | Error handler           | error trigger → POST automation-errors                                                        |

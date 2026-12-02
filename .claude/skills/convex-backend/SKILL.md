@@ -19,6 +19,7 @@ Avoid import cycles between services: shared helpers go in `services/shared.ts`.
 - Enumerations use `literals(CONSTANT_TUPLE)` from `lib/validators.ts` in both the schema and args.
 - Don't export what nothing imports. One-line comments only for "why".
 - Anything n8n writes must be idempotent: derive an `eventKey` server-side and upsert (`recordEvent`, `insertNotificationOnce`).
+- Return explicit field picks, never `...doc` spreads, so internal ids stay server-side. n8n-facing mutations take raw string ids and use `ctx.db.normalizeId`.
 - Public queries must return minimal fields. The public page never gets owner identity or notes.
 
 ## Tests (TDD)
