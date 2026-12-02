@@ -50,12 +50,12 @@ If the email already exists, the user is promoted and the password is left alone
 
 ## How to test it
 
-**Automated:** `pnpm check` runs oxlint, oxfmt, `tsc` and 73 Vitest tests (Convex functions run in-memory with `convex-test`): RBAC, booking rules, overlap checks, reviews, HMAC signing/verification, signed HTTP endpoints, idempotent write-backs.
+**Automated:** `pnpm check` runs oxlint, oxfmt, `tsc` and 76 Vitest tests (Convex functions run in-memory with `convex-test`): RBAC, booking rules, overlap checks, reviews, HMAC signing/verification, signed HTTP endpoints, idempotent write-backs.
 
 **By hand (two browsers or one normal + one private window):**
 
 1. Sign up as **Lia**, open _My listings_ → _List a tool_.
-2. Sign up as **Bo**, open _Browse tools_, filter by category, request Lia's tool for a date range.
+2. Sign up as **Bo**, open _Browse tools_, filter by category, click _Request to borrow_ on Lia's tool and fill in the dates, your address and an optional note in the modal.
 3. Lia gets a bell notification and an email in Mailpit. Approve it in _Incoming requests_.
 4. Bo gets an "approved" notification + email. Lia clicks _Mark as returned_.
 5. Bo reviews lender, tool and platform in one form; Lia rates Bo. Ratings appear on tool tags, including on the public page.
@@ -155,6 +155,7 @@ A tool can have many future bookings. Approval fails if the dates overlap anothe
 - **Trade-off:** n8n Code nodes read `LENDLOOP_HMAC_SECRET` via `$env` (`N8N_BLOCK_ENV_ACCESS_IN_NODE=false`), because n8n credentials can't feed a Code node. Anyone who can edit workflows can read env vars; in production I'd restrict n8n editor access or move signing into a custom credential/node.
 - **Minimal payloads.** The webhook carries only what one notification needs: event, loan id, recipient email + first name, the other person's first name (so emails say "Bo wants to borrow…"), tool name (plain and pre-sanitized HTML), dates, status. First names never fall back to an email address. No user ids of the other party, no notes, no roles. The overdue endpoint returns the same minimal shape.
 - **n8n can't choose what's written.** Write-backs send only `{loanId, event}` or `{loanId, date, emailed}`. Convex derives the recipient, the notification text and the idempotency key itself, so a leaked secret still can't write arbitrary text to arbitrary users.
+- **Booking details** (borrower address, borrower note, lender note) are visible only to the loan's two parties and admins, and are never sent to n8n or put in emails.
 - **Public page** shows tool name, category and average ratings only. No owner names or review notes. Platform feedback notes are admin-only. Admin member lists don't expose Clerk ids.
 - **Input validation** at every boundary: Convex validators (categories and conditions are literal unions), text length limits, star range, real calendar dates (Feb 30 is rejected); zod on HTTP bodies, malformed ids get a 404 instead of a 500. Tool names render as HTML in the app, limited to bare `<b>`, `<strong>`, `<i>`, `<em>` and `<u>`: everything is escaped first, then only those exact tags are restored, so no attributes, scripts or other tags survive (`convex/lib/richText.ts`). Plain-text outputs (in-app notifications, n8n payloads, email subjects) strip those tags; emails render the same limited HTML (Convex sends a pre-sanitized `toolNameHtml`) and escape every other user value.
 
