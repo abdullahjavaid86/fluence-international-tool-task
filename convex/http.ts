@@ -2,13 +2,12 @@ import { httpRouter } from "convex/server";
 import { z } from "zod";
 import { httpAction, type ActionCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
-import type { Id } from "./_generated/dataModel";
 import { ENV, SIGNATURE_HEADER, TIMESTAMP_HEADER } from "../constants/automation";
 import { ISO_DATE_PATTERN, LOAN_EVENTS } from "../constants/loans";
 import { HTTP_ROUTES } from "../constants/routes";
 import { verify } from "./lib/hmac";
 
-const loanId = z.string().transform((id) => id as Id<"loans">);
+const loanId = z.string();
 
 const schemas = {
   notification: z.object({ loanId, event: z.enum(LOAN_EVENTS) }),
@@ -46,7 +45,8 @@ const signed = <T>(
     return parsed.success ? handle(ctx, parsed.data) : json({ error: "Invalid body" }, 400);
   });
 
-const found = (ok: boolean) => (ok ? json({ ok }) : json({ error: "Loan not found" }, 404));
+const reply = ({ found, created }: { found: boolean; created: boolean }) =>
+  found ? json({ ok: true, created }) : json({ error: "Loan not found" }, 404);
 
 const http = httpRouter();
 
@@ -62,7 +62,7 @@ http.route({
   path: HTTP_ROUTES.notifications,
   method: "POST",
   handler: signed(schemas.notification, async (ctx, data) =>
-    found(await ctx.runMutation(internal.integrations.notifyEvent, data)),
+    reply(await ctx.runMutation(internal.integrations.notifyEvent, data)),
   ),
 });
 
@@ -70,7 +70,7 @@ http.route({
   path: HTTP_ROUTES.reminders,
   method: "POST",
   handler: signed(schemas.reminder, async (ctx, data) =>
-    found(await ctx.runMutation(internal.integrations.reminder, data)),
+    reply(await ctx.runMutation(internal.integrations.reminder, data)),
   ),
 });
 

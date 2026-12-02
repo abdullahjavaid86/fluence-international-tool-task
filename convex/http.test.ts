@@ -99,8 +99,14 @@ test("overdue endpoint returns only overdue approved loans with minimal fields",
 test("notifications is idempotent on eventKey", async () => {
   const { t, lender, loanId } = await world();
   const body = { loanId, event: "requested" };
-  expect((await post(t, HTTP_ROUTES.notifications, body)).status).toBe(200);
-  expect((await post(t, HTTP_ROUTES.notifications, body)).status).toBe(200);
+  expect(await (await post(t, HTTP_ROUTES.notifications, body)).json()).toEqual({
+    ok: true,
+    created: true,
+  });
+  expect(await (await post(t, HTTP_ROUTES.notifications, body)).json()).toEqual({
+    ok: true,
+    created: false,
+  });
   const notes = await lender.as.query(api.notifications.list, {});
   expect(notes).toMatchObject([{ title: "New borrow request", read: false }]);
   const events = await t.run((ctx) => ctx.db.query("automationEvents").collect());
@@ -157,4 +163,14 @@ test("overdue endpoint skips loans already reminded today", async () => {
   const [loan] = await fetchOverdue();
   await post(t, HTTP_ROUTES.reminders, { loanId: loan.loanId, date: day(0), emailed: true });
   expect(await fetchOverdue()).toEqual([]);
+});
+
+test("malformed loan id returns 404, not 500", async () => {
+  const { t } = await world();
+  expect(
+    (await post(t, HTTP_ROUTES.notifications, { loanId: "not-an-id", event: "approved" })).status,
+  ).toBe(404);
+  expect(
+    (await post(t, HTTP_ROUTES.reminders, { loanId: "nope", date: day(0), emailed: false })).status,
+  ).toBe(404);
 });

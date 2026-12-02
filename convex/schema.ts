@@ -45,6 +45,7 @@ export default defineSchema({
     eventKey: v.string(),
   })
     .index("by_user", ["userId"])
+    .index("by_user_read", ["userId", "read"])
     .index("by_eventKey", ["eventKey"]),
 
   automationEvents: defineTable(automationEventFields)

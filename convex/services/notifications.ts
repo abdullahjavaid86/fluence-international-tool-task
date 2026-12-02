@@ -15,51 +15,58 @@ import {
 } from "../repositories/notifications";
 import { eventKeyFor, reminderKeyFor, type LoanEvent } from "./automation";
 
-const notify = async (
-  ctx: MutationCtx,
-  loanId: Id<"loans">,
-  event: LoanEvent,
-  eventKey: string,
-) => {
-  const loan = await getLoan(ctx, loanId);
-  if (!loan) return false;
+const NOT_FOUND = { found: false, created: false } as const;
+
+// n8n sends raw ids; normalizeId turns a malformed one into "not found" instead of a 500.
+const notify = async (ctx: MutationCtx, rawLoanId: string, event: LoanEvent, eventKey: string) => {
+  const loanId = ctx.db.normalizeId("loans", rawLoanId);
+  const loan = loanId && (await getLoan(ctx, loanId));
+  if (!loan) return NOT_FOUND;
   const tool = await getTool(ctx, loan.toolId);
   const copy = NOTIFICATION_COPY[event](tool?.name ?? "tool");
   const userId = loan[EVENT_RECIPIENT[event]];
-  await insertNotificationOnce(ctx, { userId, loanId, ...copy, read: false, eventKey });
-  return true;
+  const created = await insertNotificationOnce(ctx, {
+    userId,
+    loanId: loan._id,
+    ...copy,
+    read: false,
+    eventKey,
+  });
+  return { found: true, created };
 };
 
 export const notifyLoanEvent = async (
   ctx: MutationCtx,
-  { loanId, event }: { loanId: Id<"loans">; event: LoanEvent },
+  { loanId, event }: { loanId: string; event: LoanEvent },
 ) => {
-  const eventKey = eventKeyFor(loanId, event);
-  if (!(await notify(ctx, loanId, event, eventKey))) return false;
+  const eventKey = eventKeyFor(loanId as Id<"loans">, event);
+  const result = await notify(ctx, loanId, event, eventKey);
+  if (!result.found) return result;
   await recordEvent(ctx, {
-    loanId,
+    loanId: loanId as Id<"loans">,
     kind: AUTOMATION_KIND.requestNotified,
     status: AUTOMATION_STATUS.success,
     detail: event,
     eventKey: `${eventKey}:notified`,
   });
-  return true;
+  return result;
 };
 
 export const recordReminder = async (
   ctx: MutationCtx,
-  { loanId, date, emailed }: { loanId: Id<"loans">; date: string; emailed: boolean },
+  { loanId, date, emailed }: { loanId: string; date: string; emailed: boolean },
 ) => {
-  const eventKey = reminderKeyFor(loanId, date);
-  if (!(await notify(ctx, loanId, LOAN_EVENT.overdue, eventKey))) return false;
+  const eventKey = reminderKeyFor(loanId as Id<"loans">, date);
+  const result = await notify(ctx, loanId, LOAN_EVENT.overdue, eventKey);
+  if (!result.found) return result;
   await recordEvent(ctx, {
-    loanId,
+    loanId: loanId as Id<"loans">,
     kind: AUTOMATION_KIND.reminderSent,
     status: AUTOMATION_STATUS.success,
     detail: emailed ? REMINDER_DETAIL.emailed : REMINDER_DETAIL.inApp,
     eventKey,
   });
-  return true;
+  return result;
 };
 
 export const recordWorkflowError = (

@@ -8,12 +8,12 @@ import { notifyLoanEvent, recordReminder, recordWorkflowError } from "./services
 export const overdue = internalQuery({ args: {}, handler: overdueLoans });
 
 export const notifyEvent = internalMutation({
-  args: { loanId: v.id("loans"), event: literals(LOAN_EVENTS) },
+  args: { loanId: v.string(), event: literals(LOAN_EVENTS) },
   handler: notifyLoanEvent,
 });
 
 export const reminder = internalMutation({
-  args: { loanId: v.id("loans"), date: v.string(), emailed: v.boolean() },
+  args: { loanId: v.string(), date: v.string(), emailed: v.boolean() },
   handler: recordReminder,
 });
 
