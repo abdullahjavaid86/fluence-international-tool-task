@@ -1,6 +1,9 @@
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { toPlainText } from "../lib/richText";
-import type { Id } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
+import { PAGES } from "../../constants/nav";
+import { ERRORS } from "../../constants/errors";
+import { fail } from "../lib/errors";
 import { AUTOMATION_KIND, AUTOMATION_STATUS } from "../../constants/automation";
 import { LOAN_EVENT } from "../../constants/loans";
 import { EVENT_RECIPIENT, NOTIFICATION_COPY, REMINDER_DETAIL } from "../../constants/notifications";
@@ -9,6 +12,7 @@ import { getLoan } from "../repositories/loans";
 import { getTool } from "../repositories/tools";
 import { recordEvent } from "../repositories/automationEvents";
 import {
+  getNotification,
   insertNotificationOnce,
   listNotifications,
   listUnread,
@@ -86,8 +90,30 @@ export const recordWorkflowError = (
     eventKey: `workflow:${executionId}`,
   });
 
-export const myNotifications = async (ctx: QueryCtx) =>
-  listNotifications(ctx, (await requireUser(ctx))._id);
+// Lenders act from Incoming requests, borrowers from My requests.
+const hrefFor = (loan: Doc<"loans"> | null, userId: Id<"users">) =>
+  loan?.lenderId === userId ? PAGES.incoming : PAGES.myRequests;
+
+export const myNotifications = async (ctx: QueryCtx) => {
+  const user = await requireUser(ctx);
+  return await Promise.all(
+    (await listNotifications(ctx, user._id)).map(async (note) => ({
+      _id: note._id,
+      _creationTime: note._creationTime,
+      title: note.title,
+      body: note.body,
+      read: note.read,
+      href: hrefFor(note.loanId ? await getLoan(ctx, note.loanId) : null, user._id),
+    })),
+  );
+};
+
+export const markOneRead = async (ctx: MutationCtx, id: Id<"notifications">) => {
+  const user = await requireUser(ctx);
+  const note = (await getNotification(ctx, id)) ?? fail(ERRORS.notFound);
+  if (note.userId !== user._id) fail(ERRORS.forbidden);
+  await markRead(ctx, id);
+};
 
 export const myUnreadCount = async (ctx: QueryCtx) =>
   (await listUnread(ctx, (await requireUser(ctx))._id)).length;

@@ -187,3 +187,19 @@ test("in-app notification text uses the plain-text tool name", async () => {
   const [note] = await lender.as.query(api.notifications.list, {});
   expect(note?.body).toBe("Bo wants to borrow your Cordless Drill.");
 });
+
+test("notifications link to the recipient's side and can be marked read one by one", async () => {
+  const { t, lender, borrower, loanId } = await world();
+  await post(t, HTTP_ROUTES.notifications, { loanId, event: "requested" });
+  await post(t, HTTP_ROUTES.notifications, { loanId, event: "approved" });
+  const [forLender] = await lender.as.query(api.notifications.list, {});
+  const [forBorrower] = await borrower.as.query(api.notifications.list, {});
+  expect(forLender?.href).toBe("/incoming");
+  expect(forBorrower?.href).toBe("/my-requests");
+  await expect(
+    borrower.as.mutation(api.notifications.markRead, { id: forLender!._id }),
+  ).rejects.toThrow("isn't yours");
+  await lender.as.mutation(api.notifications.markRead, { id: forLender!._id });
+  expect(await lender.as.query(api.notifications.unreadCount, {})).toBe(0);
+  expect(await borrower.as.query(api.notifications.unreadCount, {})).toBe(1);
+});

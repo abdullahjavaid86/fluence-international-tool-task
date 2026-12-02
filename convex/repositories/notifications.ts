@@ -27,5 +27,8 @@ export const insertNotificationOnce = async (ctx: MutationCtx, note: NewNotifica
   return true;
 };
 
+export const getNotification = (ctx: QueryCtx, id: Id<"notifications">) =>
+  ctx.db.get("notifications", id);
+
 export const markRead = (ctx: MutationCtx, id: Id<"notifications">) =>
   ctx.db.patch("notifications", id, { read: true });
