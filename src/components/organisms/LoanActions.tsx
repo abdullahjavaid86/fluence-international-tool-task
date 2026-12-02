@@ -12,6 +12,7 @@ import { ErrorText } from "../molecules/ErrorText";
 import type { Loan, Side } from "./LoanCard";
 import { ReviewForm } from "./ReviewForm";
 import { ApproveLoanForm } from "./ApproveLoanForm";
+import { ConfirmButton } from "../molecules/ConfirmButton";
 import { Modal } from "../molecules/Modal";
 
 export const LoanActions = ({ loan, side }: { loan: Loan; side: Side }) => {
@@ -49,9 +50,13 @@ export const LoanActions = ({ loan, side }: { loan: Loan; side: Side }) => {
           <Button disabled={pending} onClick={() => setApproving(true)}>
             {COPY.approve}
           </Button>
-          <Button variant="danger" disabled={pending} onClick={() => void run(() => decline(id))}>
-            {COPY.decline}
-          </Button>
+          <ConfirmButton
+            label={COPY.decline}
+            title={COPY.confirmDeclineTitle}
+            question={COPY.confirmDecline}
+            confirmLabel={COPY.confirmDeclineYes}
+            onConfirm={() => decline(id)}
+          />
         </>
       )}
       {side === "lender" && is(LOAN_STATUS.approved) && (
@@ -60,9 +65,13 @@ export const LoanActions = ({ loan, side }: { loan: Loan; side: Side }) => {
         </Button>
       )}
       {side === "borrower" && is(LOAN_STATUS.pending) && (
-        <Button variant="danger" disabled={pending} onClick={() => void run(() => cancel(id))}>
-          {COPY.cancelRequest}
-        </Button>
+        <ConfirmButton
+          label={COPY.cancelRequest}
+          title={COPY.confirmCancelTitle}
+          question={COPY.confirmCancel}
+          confirmLabel={COPY.confirmCancelYes}
+          onConfirm={() => cancel(id)}
+        />
       )}
       <ErrorText message={error} />
       <Modal open={approving} title={COPY.approveTitle} onClose={() => setApproving(false)}>

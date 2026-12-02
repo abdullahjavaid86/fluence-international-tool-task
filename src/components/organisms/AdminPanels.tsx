@@ -10,6 +10,7 @@ import { Stars } from "../atoms/Stars";
 import { TrustedBadge } from "../molecules/TrustedBadge";
 import { AdminTable } from "./AdminTable";
 import { LoanList } from "./LoanList";
+import { RemoveToolButton } from "./RemoveToolButton";
 import { RichText } from "../atoms/RichText";
 
 const ROW = "flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm";
@@ -18,30 +19,25 @@ export const AdminLoans = () => (
   <LoanList loans={useAuthedQuery(api.loans.all, {})} side="admin" empty={COPY.myRequestsEmpty} />
 );
 
-export const AdminListings = () => {
-  const remove = useMutation(api.tools.remove);
-  return (
-    <AdminTable
-      rows={useAuthedQuery(api.admin.listings, {})}
-      empty={COPY.publicListEmpty}
-      render={(tool) => (
-        <li key={tool._id} className={ROW}>
-          <span>
-            <strong>
-              <RichText text={tool.name} />
-            </strong>{" "}
-            <span className="text-ink-soft">
-              {tool.category}, {COPY.lentBy(tool.ownerName).toLowerCase()}
-            </span>
+export const AdminListings = () => (
+  <AdminTable
+    rows={useAuthedQuery(api.admin.listings, {})}
+    empty={COPY.publicListEmpty}
+    render={(tool) => (
+      <li key={tool._id} className={ROW}>
+        <span>
+          <strong>
+            <RichText text={tool.name} />
+          </strong>{" "}
+          <span className="text-ink-soft">
+            {tool.category}, {COPY.lentBy(tool.ownerName).toLowerCase()}
           </span>
-          <Button variant="danger" onClick={() => void remove({ id: tool._id })}>
-            {COPY.deleteTool}
-          </Button>
-        </li>
-      )}
-    />
-  );
-};
+        </span>
+        <RemoveToolButton toolId={tool._id} approvedBookings={tool.approvedBookings} />
+      </li>
+    )}
+  />
+);
 
 export const AdminMembers = () => {
   const setTrusted = useMutation(api.admin.setTrustedLender);

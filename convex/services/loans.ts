@@ -29,7 +29,7 @@ import {
 } from "../repositories/loans";
 import { emitLoanEvent, firstName, reminderKeyFor, type LoanEvent } from "./automation";
 import { findEventByKey, listEventsForLoan } from "../repositories/automationEvents";
-import { requireTool } from "./shared";
+import { isToolOut, requireTool } from "./shared";
 import { borrowerRating } from "./ratings";
 import { findBorrowerReview, findLoanReview } from "../repositories/reviews";
 
@@ -154,11 +154,19 @@ export const returnLoan = async (ctx: MutationCtx, id: Id<"loans">) => {
   await moveLoan(ctx, loan, LOAN_STATUS.returned, LOAN_EVENT.returned);
 };
 
-export const cancelLoansForTool = async (ctx: MutationCtx, toolId: Id<"tools">) => {
-  const loans = await listLoansForTool(ctx, toolId);
-  const booked = loans.find(isApproved);
-  if (booked) fail(ERRORS.hasApprovedBooking(booked.startDate, booked.endDate));
-  for (const loan of loans.filter(isPending))
+// Upcoming approved bookings are only cancelled when the caller explicitly confirmed it.
+export const cancelLoansForTool = async (
+  ctx: MutationCtx,
+  toolId: Id<"tools">,
+  cancelApproved: boolean,
+) => {
+  if (await isToolOut(ctx, toolId)) fail(ERRORS.toolOut);
+  const upcoming = (await listLoansForTool(ctx, toolId)).filter(
+    (loan) => isPending(loan) || isApproved(loan),
+  );
+  const booked = upcoming.find(isApproved);
+  if (booked && !cancelApproved) fail(ERRORS.hasApprovedBooking(booked.startDate, booked.endDate));
+  for (const loan of upcoming)
     await moveLoan(ctx, loan, LOAN_STATUS.cancelled, LOAN_EVENT.toolRemoved);
 };
 

@@ -24,6 +24,7 @@ export const create = mutation({ args: toolFields, handler: createTool });
 export const update = mutation({ args: { id: v.id("tools"), ...toolFields }, handler: updateTool });
 
 export const remove = mutation({
-  args: { id: v.id("tools") },
-  handler: (ctx, { id }) => removeTool(ctx, id),
+  args: { id: v.id("tools"), cancelApprovedBookings: v.optional(v.boolean()) },
+  handler: (ctx, { id, cancelApprovedBookings }) =>
+    removeTool(ctx, id, cancelApprovedBookings ?? false),
 });

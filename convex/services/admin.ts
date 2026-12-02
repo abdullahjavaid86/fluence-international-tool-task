@@ -5,6 +5,7 @@ import { requireAdmin } from "../lib/auth";
 import { getUser, listUsers, patchUser } from "../repositories/users";
 import { listActiveTools } from "../repositories/tools";
 import { listEventsByStatus } from "../repositories/automationEvents";
+import { futureApprovedBookings } from "./shared";
 
 export const memberList = async (ctx: QueryCtx) => {
   await requireAdmin(ctx);
@@ -25,6 +26,7 @@ export const listingList = async (ctx: QueryCtx) => {
       name: tool.name,
       category: tool.category,
       ownerName: (await getUser(ctx, tool.ownerId))?.name ?? "",
+      approvedBookings: await futureApprovedBookings(ctx, tool._id),
     })),
   );
 };

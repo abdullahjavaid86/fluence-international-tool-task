@@ -9,7 +9,7 @@ import { fail } from "../lib/errors";
 import { cleanText } from "../lib/text";
 import { getUser } from "../repositories/users";
 import { cancelLoansForTool } from "./loans";
-import { isToolOut, requireTool } from "./shared";
+import { futureApprovedBookings, isToolOut, requireTool } from "./shared";
 import { lenderRating, toolRating } from "./ratings";
 import { insertTool, listActiveTools, listToolsByOwner, patchTool } from "../repositories/tools";
 
@@ -71,7 +71,10 @@ export const browseTools = async (ctx: QueryCtx, category?: string) => {
 export const myTools = async (ctx: QueryCtx) => {
   const user = await requireUser(ctx);
   return await Promise.all(
-    (await listToolsByOwner(ctx, user._id)).map((tool) => withStatus(ctx, tool)),
+    (await listToolsByOwner(ctx, user._id)).map(async (tool) => ({
+      ...(await withStatus(ctx, tool)),
+      approvedBookings: await futureApprovedBookings(ctx, tool._id),
+    })),
   );
 };
 
@@ -88,8 +91,8 @@ export const updateTool = async (
   await patchTool(ctx, id, clean(input));
 };
 
-export const removeTool = async (ctx: MutationCtx, id: Id<"tools">) => {
+export const removeTool = async (ctx: MutationCtx, id: Id<"tools">, cancelApproved: boolean) => {
   await requireManageable(ctx, id, true);
-  await cancelLoansForTool(ctx, id);
+  await cancelLoansForTool(ctx, id, cancelApproved);
   await patchTool(ctx, id, { deletedAt: Date.now() });
 };
