@@ -157,12 +157,25 @@
       }
     },
     {
+      "id": "fail-on-email-error",
+      "name": "Fail on email error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        -100
+      ],
+      "parameters": {
+        "jsCode": "const failed = $('Send email').all().filter(({ json }) => json.emailError);\n// Write-backs already happened; now surface the failure to the error workflow.\nif (failed.length) throw new Error(`Email failed for ${failed.length} loan(s): ${failed[0].json.emailError}`);\nreturn $input.all().map(({ json }) => ({ json }));\n"
+      }
+    },
+    {
       "id": "accepted",
       "name": "Accepted",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        1540,
+        1760,
         -100
       ],
       "parameters": {
@@ -264,6 +277,17 @@
       ]
     },
     "Send email": {
+      "main": [
+        [
+          {
+            "node": "Fail on email error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fail on email error": {
       "main": [
         [
           {

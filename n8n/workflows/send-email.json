@@ -92,6 +92,7 @@
           "name": "LendLoop SMTP"
         }
       },
+      "onError": "continueErrorOutput",
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 5000
@@ -103,10 +104,23 @@
       "typeVersion": 2,
       "position": [
         880,
-        -100
+        -160
       ],
       "parameters": {
-        "jsCode": "return $('Start').all().map(({ json }) => ({ json: { loanId: json.loanId, emailed: true } }));"
+        "jsCode": "return $input.all().map((_, i) => ({ json: { loanId: $('Start').itemMatching(i).json.loanId, emailed: true } }));"
+      }
+    },
+    {
+      "id": "email-failed",
+      "name": "Email failed",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -20
+      ],
+      "parameters": {
+        "jsCode": "// Hand the failure back so the caller still writes its in-app record, then fails loudly.\nreturn $input.all().map(({ json }) => ({ json: { loanId: json.loanId, emailed: false, emailError: json.error?.message ?? String(json.error) } }));"
       }
     },
     {
@@ -169,6 +183,13 @@
         [
           {
             "node": "Emailed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email failed",
             "type": "main",
             "index": 0
           }

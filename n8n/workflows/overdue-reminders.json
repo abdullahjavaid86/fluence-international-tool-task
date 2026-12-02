@@ -164,6 +164,19 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 5000
+    },
+    {
+      "id": "fail-on-email-errors",
+      "name": "Fail on email errors",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        80
+      ],
+      "parameters": {
+        "jsCode": "const failed = $('Send reminder').all().filter(({ json }) => json.emailError);\n// Write-backs already happened; now surface the failure to the error workflow.\nif (failed.length) throw new Error(`Email failed for ${failed.length} loan(s): ${failed[0].json.emailError}`);\nreturn $input.all().map(({ json }) => ({ json }));\n"
+      }
     }
   ],
   "connections": {
@@ -238,6 +251,17 @@
         [
           {
             "node": "Save reminder status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save reminder status": {
+      "main": [
+        [
+          {
+            "node": "Fail on email errors",
             "type": "main",
             "index": 0
           }
