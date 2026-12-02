@@ -50,7 +50,7 @@ If the email already exists, the user is promoted and the password is left alone
 
 ## How to test it
 
-**Automated:** `pnpm check` runs oxlint, oxfmt, `tsc` and 59 Vitest tests (Convex functions run in-memory with `convex-test`): RBAC, booking rules, overlap checks, reviews, HMAC signing/verification, signed HTTP endpoints, idempotent write-backs.
+**Automated:** `pnpm check` runs oxlint, oxfmt, `tsc` and 63 Vitest tests (Convex functions run in-memory with `convex-test`): RBAC, booking rules, overlap checks, reviews, HMAC signing/verification, signed HTTP endpoints, idempotent write-backs.
 
 **By hand (two browsers or one normal + one private window):**
 
@@ -144,7 +144,7 @@ All checks live in Convex services, never only in the UI:
 
 ### Booking rules
 
-A tool can have many future bookings. Approval fails if the dates overlap another approved loan. Dates must be valid, start today or later, and span at most 30 days. A tool is "On loan" while an approved, started loan is not returned. Removing a listing is blocked while it is lent out; otherwise its pending and upcoming bookings are cancelled and those borrowers notified. Overdue = approved, not returned, end date before today.
+A tool can have many future bookings. Approval fails if the dates overlap another approved loan. Dates must be real calendar days, start today or later, and span at most 30 days. Requests whose dates already passed can't be approved, and a loan can only be marked returned once it has started. A tool is "On loan" while an approved, started loan is not returned. Removing a listing is blocked while it is lent out; otherwise its pending and upcoming bookings are cancelled and those borrowers notified. Overdue = approved, not returned, end date before today.
 
 ---
 
@@ -156,13 +156,14 @@ A tool can have many future bookings. Approval fails if the dates overlap anothe
 - **Minimal payloads.** The webhook carries only what one notification needs: event, loan id, recipient email + first name, tool name, dates, status. No user ids of the other party, no notes, no roles. The overdue endpoint returns the same minimal shape.
 - **n8n can't choose what's written.** Write-backs send only `{loanId, event}` or `{loanId, date, emailed}`. Convex derives the recipient, the notification text and the idempotency key itself, so a leaked secret still can't write arbitrary text to arbitrary users.
 - **Public page** shows tool name, category and average ratings only. No owner names or review notes. Platform feedback notes are admin-only. Admin member lists don't expose Clerk ids.
-- **Input validation** at every boundary: Convex validators (categories and conditions are literal unions), text length limits, star range, ISO dates; zod on HTTP bodies. User text is HTML-escaped in emails; React escapes it in the app.
+- **Input validation** at every boundary: Convex validators (categories and conditions are literal unions), text length limits, star range, real calendar dates (Feb 30 is rejected); zod on HTTP bodies, malformed ids get a 404 instead of a 500. User text is HTML-escaped in emails; React escapes it in the app.
 
 ## Reliability
 
 - **Retries:** Convex → n8n webhook (3 retries with backoff). Every n8n HTTP and email node uses `retryOnFail` (3 tries, 5s apart).
 - **Idempotency:** notifications are unique per `eventKey` (`loanId:event`); reminders per `loanId:reminder:YYYY-MM-DD`; workflow errors per execution id. The overdue endpoint also skips loans already reminded today, so re-running the workflow never emails twice.
 - **No silent failures:** every workflow has _LendLoop - Error handler_ as its error workflow, which reports to Convex (`workflow_failed`). Exhausted webhook retries are recorded as `webhook_failed`. Both appear in the admin _Automation failures_ tab and as red entries on the loan card.
+- **Email at most once:** the notification write-back answers `created: true|false`; n8n only emails when it is new, so replays inside the 5-minute window and Convex retries never send a second email. One SMTP outage shows up as one failure row.
 - **Partial failures:** if some reminder emails fail, every loan still gets its in-app reminder written back (`emailed: false`), then the run fails on purpose so the error workflow records it. A re-run the same day won't email loans that were already reminded.
 - **Activity on loans (bonus):** each loan card shows its latest automation events, for example "Notification sent 2 hours ago" and "Reminder sent 2 days ago".
 
