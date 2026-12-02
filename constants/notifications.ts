@@ -12,37 +12,38 @@ export const EVENT_RECIPIENT: Record<LoanEventName, "borrowerId" | "lenderId"> =
   [LOAN_EVENT.overdue]: "borrowerId",
 };
 
-export const NOTIFICATION_COPY: Record<
-  LoanEventName,
-  (tool: string) => { title: string; body: string }
-> = {
-  [LOAN_EVENT.requested]: (tool) => ({
+export const ACTOR_PARTY = { borrowerId: "lenderId", lenderId: "borrowerId" } as const;
+
+type Copy = (tool: string, person: string) => { title: string; body: string };
+
+export const NOTIFICATION_COPY: Record<LoanEventName, Copy> = {
+  [LOAN_EVENT.requested]: (tool, person) => ({
     title: "New borrow request",
-    body: `Someone wants to borrow your ${tool}.`,
+    body: `${person} wants to borrow your ${tool}.`,
   }),
-  [LOAN_EVENT.approved]: (tool) => ({
+  [LOAN_EVENT.approved]: (tool, person) => ({
     title: "Request approved",
-    body: `Your request for the ${tool} was approved.`,
+    body: `${person} approved your request for the ${tool}.`,
   }),
-  [LOAN_EVENT.declined]: (tool) => ({
+  [LOAN_EVENT.declined]: (tool, person) => ({
     title: "Request declined",
-    body: `Your request for the ${tool} was declined.`,
+    body: `${person} declined your request for the ${tool}.`,
   }),
-  [LOAN_EVENT.cancelled]: (tool) => ({
+  [LOAN_EVENT.cancelled]: (tool, person) => ({
     title: "Request cancelled",
-    body: `A request for your ${tool} was cancelled.`,
+    body: `${person} cancelled their request for your ${tool}.`,
   }),
   [LOAN_EVENT.toolRemoved]: (tool) => ({
     title: "Listing removed",
     body: `The ${tool} was removed, so your booking was cancelled.`,
   }),
-  [LOAN_EVENT.returned]: (tool) => ({
+  [LOAN_EVENT.returned]: (tool, person) => ({
     title: "Loan returned",
-    body: `The ${tool} was marked as returned. Leave a review!`,
+    body: `${person} marked the ${tool} as returned. Leave a review!`,
   }),
-  [LOAN_EVENT.overdue]: (tool) => ({
+  [LOAN_EVENT.overdue]: (tool, person) => ({
     title: "Loan overdue",
-    body: `Please return the ${tool}. It's past the end date.`,
+    body: `Please return ${person}'s ${tool}. It's past the end date.`,
   }),
 };
 

@@ -14,7 +14,8 @@ import {
   listUnread,
   markRead,
 } from "../repositories/notifications";
-import { eventKeyFor, reminderKeyFor, type LoanEvent } from "./automation";
+import { actorIdFor, eventKeyFor, firstName, reminderKeyFor, type LoanEvent } from "./automation";
+import { getUser } from "../repositories/users";
 
 const NOT_FOUND = { found: false, created: false } as const;
 
@@ -24,7 +25,11 @@ const notify = async (ctx: MutationCtx, rawLoanId: string, event: LoanEvent, eve
   const loan = loanId && (await getLoan(ctx, loanId));
   if (!loan) return NOT_FOUND;
   const tool = await getTool(ctx, loan.toolId);
-  const copy = NOTIFICATION_COPY[event](toPlainText(tool?.name ?? "tool"));
+  const actor = await getUser(ctx, actorIdFor(loan, event));
+  const copy = NOTIFICATION_COPY[event](
+    toPlainText(tool?.name ?? ""),
+    firstName(actor?.name ?? ""),
+  );
   const userId = loan[EVENT_RECIPIENT[event]];
   const created = await insertNotificationOnce(ctx, {
     userId,

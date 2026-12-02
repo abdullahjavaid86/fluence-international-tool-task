@@ -1,5 +1,5 @@
 import type { MutationCtx, QueryCtx } from "../_generated/server";
-import { toPlainText } from "../lib/richText";
+import { toPlainText, toSafeHtml } from "../lib/richText";
 import type { Doc, Id } from "../_generated/dataModel";
 import { ERRORS } from "../../constants/errors";
 import {
@@ -173,14 +173,17 @@ export const overdueLoans = async (ctx: QueryCtx) => {
     late
       .filter((_, i) => !reminded[i])
       .map(async (loan) => {
-        const [borrower, tool] = await Promise.all([
+        const [borrower, lender, tool] = await Promise.all([
           getUser(ctx, loan.borrowerId),
+          getUser(ctx, loan.lenderId),
           getTool(ctx, loan.toolId),
         ]);
         return {
           loanId: loan._id,
           recipient: { email: borrower?.email ?? "", firstName: firstName(borrower?.name ?? "") },
+          actor: { firstName: firstName(lender?.name ?? "") },
           toolName: toPlainText(tool?.name ?? ""),
+          toolNameHtml: toSafeHtml(tool?.name ?? ""),
           endDate: loan.endDate,
           daysOverdue: daysBetween(loan.endDate, today()),
         };

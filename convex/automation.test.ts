@@ -71,12 +71,15 @@ test("request notifies the lender with a minimal signed payload", async () => {
       "startDate",
       "status",
       "toolName",
+      "toolNameHtml",
+      "actor",
     ].toSorted(),
   );
   expect(payload).toMatchObject({
     event: "requested",
     eventKey: `${loanId}:requested`,
     recipient: { email: "lia@example.com", firstName: "Lia" },
+    actor: { firstName: "Bo" },
   });
   const headers = calls[0]!.init.headers as Record<string, string>;
   const ts = headers[TIMESTAMP_HEADER]!;
@@ -116,5 +119,8 @@ test("webhook payload uses the plain-text tool name", async () => {
   });
   await borrower.as.mutation(api.loans.request, { toolId, startDate: day(1), endDate: day(2) });
   await t.finishAllScheduledFunctions(vi.runAllTimers);
-  expect(bodies(calls)[0].toolName).toBe("Cordless Drill");
+  expect(bodies(calls)[0]).toMatchObject({
+    toolName: "Cordless Drill",
+    toolNameHtml: "Cordless <b>Drill</b>",
+  });
 });

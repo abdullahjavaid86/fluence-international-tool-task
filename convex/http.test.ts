@@ -88,7 +88,9 @@ test("overdue endpoint returns only overdue approved loans with minimal fields",
       {
         loanId,
         recipient: { email: "bo jones@example.com", firstName: "Bo" },
+        actor: { firstName: "Lia" },
         toolName: "Drill",
+        toolNameHtml: "Drill",
         endDate: day(-2),
         daysOverdue: 2,
       },
@@ -183,5 +185,5 @@ test("in-app notification text uses the plain-text tool name", async () => {
   });
   await post(t, HTTP_ROUTES.notifications, { loanId, event: "requested" });
   const [note] = await lender.as.query(api.notifications.list, {});
-  expect(note?.body).toBe("Someone wants to borrow your Cordless Drill.");
+  expect(note?.body).toBe("Bo wants to borrow your Cordless Drill.");
 });
