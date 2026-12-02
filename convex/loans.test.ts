@@ -163,3 +163,10 @@ test("loan lists hide internal user ids", async () => {
   expect(loan).not.toHaveProperty("borrowerId");
   expect(loan).not.toHaveProperty("lenderId");
 });
+
+test("borrower cannot cancel an approved request", async () => {
+  const { borrower, lender, request } = await world();
+  const id = await request();
+  await lender.as.mutation(api.loans.approve, { id });
+  await expect(borrower.as.mutation(api.loans.cancel, { id })).rejects.toThrow("can't be changed");
+});

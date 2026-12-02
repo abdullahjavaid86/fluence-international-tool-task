@@ -3,7 +3,6 @@
 import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { COPY } from "@constants/copy";
-import { today } from "@convex/lib/dates";
 import { LOAN_STATUS } from "@constants/loans";
 import { BORROWER_REVIEW_FIELDS, LOAN_REVIEW_FIELDS } from "@constants/reviews";
 import { useAction } from "@/hooks/useAction";
@@ -22,8 +21,6 @@ export const LoanActions = ({ loan, side }: { loan: Loan; side: Side }) => {
   const reviewBorrower = useMutation(api.reviews.reviewBorrower);
   const id = { id: loan._id };
   const is = (status: string) => loan.status === status;
-  const upcoming =
-    is(LOAN_STATUS.pending) || (is(LOAN_STATUS.approved) && loan.startDate > today());
 
   if (is(LOAN_STATUS.returned) && side === "borrower" && !loan.hasLoanReview)
     return (
@@ -59,7 +56,7 @@ export const LoanActions = ({ loan, side }: { loan: Loan; side: Side }) => {
           {COPY.markReturned}
         </Button>
       )}
-      {side === "borrower" && upcoming && (
+      {side === "borrower" && is(LOAN_STATUS.pending) && (
         <Button variant="danger" disabled={pending} onClick={() => void run(() => cancel(id))}>
           {COPY.cancelRequest}
         </Button>

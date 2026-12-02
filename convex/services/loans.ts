@@ -133,7 +133,7 @@ export const declineLoan = (ctx: MutationCtx, id: Id<"loans">) =>
   transition(ctx, id, "lenderId", isPending, LOAN_STATUS.declined, LOAN_EVENT.declined);
 
 export const cancelLoan = (ctx: MutationCtx, id: Id<"loans">) =>
-  transition(ctx, id, "borrowerId", isUpcoming, LOAN_STATUS.cancelled, LOAN_EVENT.cancelled);
+  transition(ctx, id, "borrowerId", isPending, LOAN_STATUS.cancelled, LOAN_EVENT.cancelled);
 
 export const returnLoan = async (ctx: MutationCtx, id: Id<"loans">) => {
   const loan = await requireParty(ctx, id, "lenderId");
