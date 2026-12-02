@@ -1,6 +1,7 @@
 import { v, type VLiteral } from "convex/values";
 import { CATEGORIES } from "../../constants/categories";
 import { CONDITIONS } from "../../constants/conditions";
+import { AUTOMATION_KINDS, AUTOMATION_STATUSES } from "../../constants/automation";
 
 type Literals<T extends string> = [VLiteral<T>, VLiteral<T>, ...VLiteral<T>[]];
 
@@ -12,4 +13,23 @@ export const toolFields = {
   category: literals(CATEGORIES),
   condition: literals(CONDITIONS),
   description: v.string(),
+};
+
+export const loanEventPayload = v.object({
+  eventKey: v.string(),
+  event: v.string(),
+  loanId: v.id("loans"),
+  recipient: v.object({ email: v.string(), firstName: v.string() }),
+  toolName: v.string(),
+  startDate: v.string(),
+  endDate: v.string(),
+  status: v.string(),
+});
+
+export const automationEventFields = {
+  loanId: v.optional(v.id("loans")),
+  kind: literals(AUTOMATION_KINDS),
+  status: literals(AUTOMATION_STATUSES),
+  detail: v.string(),
+  eventKey: v.string(),
 };

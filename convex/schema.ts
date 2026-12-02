@@ -2,8 +2,7 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 import { ROLES } from "../constants/roles";
 import { LOAN_STATUSES } from "../constants/loans";
-import { AUTOMATION_KINDS, AUTOMATION_STATUSES } from "../constants/automation";
-import { literals, toolFields } from "./lib/validators";
+import { automationEventFields, literals, toolFields } from "./lib/validators";
 
 export default defineSchema({
   users: defineTable({
@@ -48,13 +47,7 @@ export default defineSchema({
     .index("by_user", ["userId"])
     .index("by_eventKey", ["eventKey"]),
 
-  automationEvents: defineTable({
-    loanId: v.optional(v.id("loans")),
-    kind: literals(AUTOMATION_KINDS),
-    status: literals(AUTOMATION_STATUSES),
-    detail: v.string(),
-    eventKey: v.string(),
-  })
+  automationEvents: defineTable(automationEventFields)
     .index("by_loan", ["loanId"])
     .index("by_eventKey", ["eventKey"])
     .index("by_status", ["status"]),

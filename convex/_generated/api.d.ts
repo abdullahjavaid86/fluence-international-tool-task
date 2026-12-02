@@ -8,12 +8,15 @@
  * @module
  */
 
+import type * as automation from "../automation.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_dates from "../lib/dates.js";
 import type * as lib_errors from "../lib/errors.js";
+import type * as lib_hmac from "../lib/hmac.js";
 import type * as lib_text from "../lib/text.js";
 import type * as lib_validators from "../lib/validators.js";
 import type * as loans from "../loans.js";
+import type * as repositories_automationEvents from "../repositories/automationEvents.js";
 import type * as repositories_loans from "../repositories/loans.js";
 import type * as repositories_reviews from "../repositories/reviews.js";
 import type * as repositories_tools from "../repositories/tools.js";
@@ -28,6 +31,7 @@ import type * as services_tools from "../services/tools.js";
 import type * as services_users from "../services/users.js";
 import type * as tools from "../tools.js";
 import type * as users from "../users.js";
+import type * as webhooks from "../webhooks.js";
 
 import type {
   ApiFromModules,
@@ -36,12 +40,15 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  automation: typeof automation;
   "lib/auth": typeof lib_auth;
   "lib/dates": typeof lib_dates;
   "lib/errors": typeof lib_errors;
+  "lib/hmac": typeof lib_hmac;
   "lib/text": typeof lib_text;
   "lib/validators": typeof lib_validators;
   loans: typeof loans;
+  "repositories/automationEvents": typeof repositories_automationEvents;
   "repositories/loans": typeof repositories_loans;
   "repositories/reviews": typeof repositories_reviews;
   "repositories/tools": typeof repositories_tools;
@@ -56,6 +63,7 @@ declare const fullApi: ApiFromModules<{
   "services/users": typeof services_users;
   tools: typeof tools;
   users: typeof users;
+  webhooks: typeof webhooks;
 }>;
 
 /**
