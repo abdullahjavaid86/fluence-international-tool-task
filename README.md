@@ -56,7 +56,7 @@ If the email already exists, the user is promoted and the password is left alone
 
 1. Sign up as **Lia**, open _My listings_ → _List a tool_.
 2. Sign up as **Bo**, open _Browse tools_, filter by category, click _Request to borrow_ on Lia's tool and fill in the dates, your address and an optional note in the modal.
-3. Lia gets a bell notification and an email in Mailpit. Approve it in _Incoming requests_.
+3. Lia gets a bell notification and an email in Mailpit. Click the notification (or open _Incoming requests_) and approve it, optionally adding a note for Bo. Both sides see the address and both notes on the loan card.
 4. Bo gets an "approved" notification + email. Lia clicks _Mark as returned_.
 5. Bo reviews lender, tool and platform in one form; Lia rates Bo. Ratings appear on tool tags, including on the public page.
 6. Sign in as the admin: remove a listing, mark Lia as Trusted Lender, view all loans, automation failures and platform feedback.
