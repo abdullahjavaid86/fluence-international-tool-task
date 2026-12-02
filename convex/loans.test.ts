@@ -33,6 +33,10 @@ test("rejects invalid range", async () => {
   await expect(request(borrower, day(3), day(1))).rejects.toThrow("end date");
   await expect(request(borrower, day(-2), day(1))).rejects.toThrow("past");
   await expect(request(borrower, "tomorrow", day(1))).rejects.toThrow("date");
+  const nextYear = new Date().getUTCFullYear() + 1;
+  await expect(request(borrower, `${nextYear}-02-30`, `${nextYear}-03-02`)).rejects.toThrow(
+    "valid date",
+  );
 });
 
 test("only lender can approve", async () => {
@@ -75,7 +79,7 @@ test("borrower can cancel pending", async () => {
 
 test("only lender can mark returned and only when approved", async () => {
   const { borrower, lender, request } = await world();
-  const id = await request();
+  const id = await request(borrower, day(0), day(2));
   await expect(lender.as.mutation(api.loans.markReturned, { id })).rejects.toThrow(
     "can't be changed",
   );
@@ -141,4 +145,21 @@ test("rejects approving a request whose dates have passed", async () => {
     }),
   );
   await expect(lender.as.mutation(api.loans.approve, { id })).rejects.toThrow("already passed");
+});
+
+test("cannot mark returned before the loan starts", async () => {
+  const { lender, request } = await world();
+  const id = await request();
+  await lender.as.mutation(api.loans.approve, { id });
+  await expect(lender.as.mutation(api.loans.markReturned, { id })).rejects.toThrow(
+    "hasn't started",
+  );
+});
+
+test("loan lists hide internal user ids", async () => {
+  const { borrower, request } = await world();
+  await request();
+  const [loan] = await borrower.as.query(api.loans.myRequests, {});
+  expect(loan).not.toHaveProperty("borrowerId");
+  expect(loan).not.toHaveProperty("lenderId");
 });

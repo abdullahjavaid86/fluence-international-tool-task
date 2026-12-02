@@ -8,6 +8,7 @@ export const ERRORS = {
   endBeforeStart: "Pick an end date on or after the start date.",
   pastStart: "The start date can't be in the past.",
   tooManyDays: (max: number) => `Loans can last at most ${max} days.`,
+  notStarted: "This loan hasn't started yet, so it can't be returned.",
   datesPassed: "These dates have already passed. Ask the borrower to send a new request.",
   overlap: "Those dates overlap an approved loan for this tool.",
   wrongStatus: "This request can't be changed anymore.",

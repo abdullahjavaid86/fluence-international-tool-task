@@ -33,7 +33,11 @@ type Loan = Doc<"loans">;
 type Party = "borrowerId" | "lenderId";
 type Range = { startDate: string; endDate: string };
 
-const isDate = (value: string) => ISO_DATE_PATTERN.test(value) && !Number.isNaN(Date.parse(value));
+// Round-trip rejects impossible days like Feb 30 that Date.parse silently rolls over.
+const isDate = (value: string) =>
+  ISO_DATE_PATTERN.test(value) &&
+  !Number.isNaN(Date.parse(value)) &&
+  new Date(value).toISOString().startsWith(value);
 const isPending = (loan: Loan) => loan.status === LOAN_STATUS.pending;
 const isApproved = (loan: Loan) => loan.status === LOAN_STATUS.approved;
 const isUpcoming = (loan: Loan) =>
@@ -77,7 +81,10 @@ const describeLoan = async (ctx: QueryCtx, loan: Loan) => {
     getUser(ctx, loan.lenderId),
   ]);
   return {
-    ...loan,
+    _id: loan._id,
+    startDate: loan.startDate,
+    endDate: loan.endDate,
+    status: loan.status,
     toolName: tool?.name ?? "",
     borrowerName: borrower?.name ?? "",
     lenderName: lender?.name ?? "",
@@ -127,8 +134,12 @@ export const declineLoan = (ctx: MutationCtx, id: Id<"loans">) =>
 export const cancelLoan = (ctx: MutationCtx, id: Id<"loans">) =>
   transition(ctx, id, "borrowerId", isUpcoming, LOAN_STATUS.cancelled, LOAN_EVENT.cancelled);
 
-export const returnLoan = (ctx: MutationCtx, id: Id<"loans">) =>
-  transition(ctx, id, "lenderId", isApproved, LOAN_STATUS.returned, LOAN_EVENT.returned);
+export const returnLoan = async (ctx: MutationCtx, id: Id<"loans">) => {
+  const loan = await requireParty(ctx, id, "lenderId");
+  if (!isApproved(loan)) fail(ERRORS.wrongStatus);
+  if (loan.startDate > today()) fail(ERRORS.notStarted);
+  await moveLoan(ctx, loan, LOAN_STATUS.returned, LOAN_EVENT.returned);
+};
 
 export const cancelLoansForTool = async (ctx: MutationCtx, toolId: Id<"tools">) => {
   if (await isToolOut(ctx, toolId)) fail(ERRORS.toolOut);
