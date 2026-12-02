@@ -93,7 +93,7 @@
         80
       ],
       "parameters": {
-        "jsCode": "// Only what the reminder needs.\nreturn $input.first().json.loans.map((l) => ({ json: { loanId: l.loanId, event: 'overdue', to: l.recipient.email, firstName: l.recipient.firstName, toolName: l.toolName, endDate: l.endDate, daysOverdue: l.daysOverdue } }));"
+        "jsCode": "// Only what the reminder needs.\nreturn $input.first().json.loans.map((l) => ({ json: { loanId: l.loanId, event: 'overdue', to: l.recipient.email, firstName: l.recipient.firstName, actorName: l.actor.firstName, toolName: l.toolName, toolNameHtml: l.toolNameHtml, endDate: l.endDate, daysOverdue: l.daysOverdue } }));"
       }
     },
     {
