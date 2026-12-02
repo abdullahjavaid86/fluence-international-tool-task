@@ -38,7 +38,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "const crypto = require('crypto');\nconst { headers } = $input.first().json;\nconst raw = (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8');\nconst ts = headers['x-lendloop-timestamp'] ?? '';\nconst sig = headers['x-lendloop-signature'] ?? '';\nconst expected = crypto.createHmac('sha256', $env.LENDLOOP_HMAC_SECRET).update(`${ts}.${raw}`).digest('hex');\nconst fresh = Math.abs(Date.now() / 1000 - Number(ts)) <= 300;\nconst valid = fresh && sig.length === expected.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));\nconst p = valid ? JSON.parse(raw) : {};\n// Keep only the fields the notification needs.\nreturn [{ json: { valid, loanId: p.loanId, event: p.event, to: p.recipient?.email, firstName: p.recipient?.firstName, toolName: p.toolName, startDate: p.startDate, endDate: p.endDate } }];\n"
+        "jsCode": "const crypto = require('crypto');\nconst { headers } = $input.first().json;\nconst raw = (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8');\nconst ts = headers['x-lendloop-timestamp'] ?? '';\nconst sig = headers['x-lendloop-signature'] ?? '';\nconst expected = crypto.createHmac('sha256', $env.LENDLOOP_HMAC_SECRET).update(`${ts}.${raw}`).digest('hex');\nconst fresh = Math.abs(Date.now() / 1000 - Number(ts)) <= 300;\n// Compare bytes, not string lengths, so odd headers are rejected instead of throwing.\nconst [given, wanted] = [Buffer.from(sig), Buffer.from(expected)];\nconst valid = fresh && given.length === wanted.length && crypto.timingSafeEqual(given, wanted);\nconst p = valid ? JSON.parse(raw) : {};\n// Keep only the fields the notification needs.\nreturn [{ json: { valid, loanId: p.loanId, event: p.event, to: p.recipient?.email, firstName: p.recipient?.firstName, toolName: p.toolName, startDate: p.startDate, endDate: p.endDate } }];\n"
       }
     },
     {
@@ -123,16 +123,49 @@
       "waitBetweenTries": 5000
     },
     {
-      "id": "email-input",
-      "name": "Email input",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
+      "id": "new-notification",
+      "name": "New notification?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
       "position": [
         1100,
         -100
       ],
       "parameters": {
-        "jsCode": "return [{ json: $('Verify signature').first().json }];"
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "created",
+              "leftValue": "={{ $json.created }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "email-input",
+      "name": "Email input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        -200
+      ],
+      "parameters": {
+        "jsCode": "// Only email the first time; replays and retries already got theirs.\nreturn [{ json: $('Verify signature').first().json }];"
       }
     },
     {
@@ -141,8 +174,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1320,
-        -100
+        1540,
+        -200
       ],
       "parameters": {
         "workflowId": {
@@ -162,8 +195,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1540,
-        -100
+        1760,
+        -200
       ],
       "parameters": {
         "jsCode": "const failed = $('Send email').all().filter(({ json }) => json.emailError);\n// Write-backs already happened; now surface the failure to the error workflow.\nif (failed.length) throw new Error(`Email failed for ${failed.length} loan(s): ${failed[0].json.emailError}`);\nreturn $input.all().map(({ json }) => ({ json }));\n"
@@ -175,7 +208,7 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        1760,
+        1980,
         -100
       ],
       "parameters": {
@@ -258,7 +291,25 @@
       "main": [
         [
           {
+            "node": "New notification?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New notification?": {
+      "main": [
+        [
+          {
             "node": "Email input",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Accepted",
             "type": "main",
             "index": 0
           }
