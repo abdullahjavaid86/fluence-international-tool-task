@@ -5,7 +5,9 @@ type Props = { value: string; onChange: (value: string) => void; placeholder: st
 export const SearchBox = ({ value, onChange, placeholder }: Props) => (
   <div className="relative w-full sm:max-w-xs">
     <input
-      type="search"
+      type="text"
+      enterKeyHint="search"
+      role="searchbox"
       aria-label={placeholder}
       placeholder={placeholder}
       value={value}

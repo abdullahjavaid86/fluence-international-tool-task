@@ -15,7 +15,11 @@ const COLUMNS: Column<Failure>[] = [
     cell: (failure) => ACTIVITY_COPY[failure.kind] ?? failure.kind,
     className: "whitespace-nowrap font-medium",
   },
-  { header: "Details", cell: (failure) => <span className="text-stop">{failure.detail}</span> },
+  {
+    header: "Details",
+    cell: (failure) => <span className="text-stop">{failure.detail}</span>,
+    className: "min-w-72 whitespace-normal",
+  },
   {
     header: "When",
     cell: (failure) => timeAgo(failure.at),

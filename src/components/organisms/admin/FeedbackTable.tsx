@@ -16,7 +16,7 @@ const COLUMNS: Column<Feedback>[] = [
     cell: (feedback) => <Stars value={feedback.stars} />,
     className: "whitespace-nowrap",
   },
-  { header: "Note", cell: (feedback) => feedback.note },
+  { header: "Note", cell: (feedback) => feedback.note, className: "min-w-72 whitespace-normal" },
   {
     header: "When",
     cell: (feedback) => timeAgo(feedback.createdAt),

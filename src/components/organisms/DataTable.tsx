@@ -57,7 +57,10 @@ export const DataTable = <T extends { _id: string }>({
           {rows?.map((row) => (
             <tr key={row._id} className="hover:bg-board/40">
               {columns.map((column) => (
-                <td key={column.header} className={`px-4 py-3 align-top ${column.className ?? ""}`}>
+                <td
+                  key={column.header}
+                  className={`px-4 py-3 align-top whitespace-nowrap ${column.className ?? ""}`}
+                >
                   {column.cell(row)}
                 </td>
               ))}
