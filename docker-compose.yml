@@ -1,6 +1,7 @@
 name: lendloop
 
 x-app: &app
+  image: lendloop-app
   build:
     context: .
     dockerfile: docker/app.Dockerfile
