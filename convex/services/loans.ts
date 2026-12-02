@@ -1,0 +1,132 @@
+import type { MutationCtx, QueryCtx } from "../_generated/server";
+import type { Doc, Id } from "../_generated/dataModel";
+import { ERRORS } from "../../constants/errors";
+import { ISO_DATE_PATTERN, LOAN_EVENT, LOAN_STATUS, MAX_LOAN_DAYS } from "../../constants/loans";
+import { requireAdmin, requireUser } from "../lib/auth";
+import { fail } from "../lib/errors";
+import { daysBetween, overlaps, today } from "../lib/dates";
+import { getTool } from "../repositories/tools";
+import { getUser } from "../repositories/users";
+import {
+  getLoan,
+  insertLoan,
+  listAllLoans,
+  listLoansByBorrower,
+  listLoansByLender,
+  listLoansForTool,
+  setLoanStatus,
+} from "../repositories/loans";
+import { emitLoanEvent, type LoanEvent } from "./automation";
+import { isToolOut, requireTool } from "./shared";
+
+type Loan = Doc<"loans">;
+type Party = "borrowerId" | "lenderId";
+type Range = { startDate: string; endDate: string };
+
+const isDate = (value: string) => ISO_DATE_PATTERN.test(value) && !Number.isNaN(Date.parse(value));
+const isPending = (loan: Loan) => loan.status === LOAN_STATUS.pending;
+const isApproved = (loan: Loan) => loan.status === LOAN_STATUS.approved;
+const isUpcoming = (loan: Loan) =>
+  isPending(loan) || (isApproved(loan) && loan.startDate > today());
+
+const validateRange = ({ startDate, endDate }: Range) => {
+  if (!isDate(startDate) || !isDate(endDate)) fail(ERRORS.badDate);
+  if (endDate < startDate) fail(ERRORS.endBeforeStart);
+  if (startDate < today()) fail(ERRORS.pastStart);
+  if (daysBetween(startDate, endDate) >= MAX_LOAN_DAYS) fail(ERRORS.tooManyDays(MAX_LOAN_DAYS));
+};
+
+const requireParty = async (ctx: QueryCtx, id: Id<"loans">, party: Party) => {
+  const user = await requireUser(ctx);
+  const loan = (await getLoan(ctx, id)) ?? fail(ERRORS.notFound);
+  return loan[party] === user._id ? loan : fail(ERRORS.forbidden);
+};
+
+const moveLoan = async (ctx: MutationCtx, loan: Loan, status: Loan["status"], event: LoanEvent) => {
+  await setLoanStatus(ctx, loan._id, status);
+  await emitLoanEvent(ctx, loan._id, event);
+};
+
+const transition = async (
+  ctx: MutationCtx,
+  id: Id<"loans">,
+  party: Party,
+  allowed: (loan: Loan) => boolean,
+  status: Loan["status"],
+  event: LoanEvent,
+) => {
+  const loan = await requireParty(ctx, id, party);
+  if (!allowed(loan)) fail(ERRORS.wrongStatus);
+  await moveLoan(ctx, loan, status, event);
+};
+
+export const describeLoan = async (ctx: QueryCtx, loan: Loan) => {
+  const [tool, borrower, lender] = await Promise.all([
+    getTool(ctx, loan.toolId),
+    getUser(ctx, loan.borrowerId),
+    getUser(ctx, loan.lenderId),
+  ]);
+  return {
+    ...loan,
+    toolName: tool?.name ?? "",
+    borrowerName: borrower?.name ?? "",
+    lenderName: lender?.name ?? "",
+    lenderIsTrusted: lender?.isTrustedLender ?? false,
+  };
+};
+
+const describeAll = (ctx: QueryCtx, loans: Loan[]) =>
+  Promise.all(loans.map((loan) => describeLoan(ctx, loan)));
+
+export const requestLoan = async (ctx: MutationCtx, args: Range & { toolId: Id<"tools"> }) => {
+  const user = await requireUser(ctx);
+  const tool = await requireTool(ctx, args.toolId);
+  if (tool.ownerId === user._id) fail(ERRORS.ownTool);
+  validateRange(args);
+  const loan = {
+    ...args,
+    borrowerId: user._id,
+    lenderId: tool.ownerId,
+    status: LOAN_STATUS.pending,
+  };
+  const id = await insertLoan(ctx, loan);
+  await emitLoanEvent(ctx, id, LOAN_EVENT.requested);
+  return id;
+};
+
+export const approveLoan = async (ctx: MutationCtx, id: Id<"loans">) => {
+  const loan = await requireParty(ctx, id, "lenderId");
+  if (!isPending(loan)) fail(ERRORS.wrongStatus);
+  const clash = (await listLoansForTool(ctx, loan.toolId)).some(
+    (other) => isApproved(other) && overlaps(other, loan),
+  );
+  if (clash) fail(ERRORS.overlap);
+  await moveLoan(ctx, loan, LOAN_STATUS.approved, LOAN_EVENT.approved);
+};
+
+export const declineLoan = (ctx: MutationCtx, id: Id<"loans">) =>
+  transition(ctx, id, "lenderId", isPending, LOAN_STATUS.declined, LOAN_EVENT.declined);
+
+export const cancelLoan = (ctx: MutationCtx, id: Id<"loans">) =>
+  transition(ctx, id, "borrowerId", isUpcoming, LOAN_STATUS.cancelled, LOAN_EVENT.cancelled);
+
+export const returnLoan = (ctx: MutationCtx, id: Id<"loans">) =>
+  transition(ctx, id, "lenderId", isApproved, LOAN_STATUS.returned, LOAN_EVENT.returned);
+
+export const cancelLoansForTool = async (ctx: MutationCtx, toolId: Id<"tools">) => {
+  if (await isToolOut(ctx, toolId)) fail(ERRORS.toolOut);
+  const upcoming = (await listLoansForTool(ctx, toolId)).filter(isUpcoming);
+  for (const loan of upcoming)
+    await moveLoan(ctx, loan, LOAN_STATUS.cancelled, LOAN_EVENT.toolRemoved);
+};
+
+export const borrowerLoans = async (ctx: QueryCtx) =>
+  describeAll(ctx, await listLoansByBorrower(ctx, (await requireUser(ctx))._id));
+
+export const lenderLoans = async (ctx: QueryCtx) =>
+  describeAll(ctx, await listLoansByLender(ctx, (await requireUser(ctx))._id));
+
+export const everyLoan = async (ctx: QueryCtx) => {
+  await requireAdmin(ctx);
+  return describeAll(ctx, await listAllLoans(ctx));
+};

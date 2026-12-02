@@ -3,20 +3,14 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { ROLE } from "../../constants/roles";
 import { ERRORS } from "../../constants/errors";
 import { TEXT_LIMITS } from "../../constants/app";
-import { LOAN_STATUS, TOOL_STATUS } from "../../constants/loans";
+import { TOOL_STATUS } from "../../constants/loans";
 import { requireUser } from "../lib/auth";
 import { fail } from "../lib/errors";
 import { cleanText } from "../lib/text";
-import { today } from "../lib/dates";
 import { getUser } from "../repositories/users";
-import { listLoansForTool } from "../repositories/loans";
-import {
-  getTool,
-  insertTool,
-  listActiveTools,
-  listToolsByOwner,
-  patchTool,
-} from "../repositories/tools";
+import { cancelLoansForTool } from "./loans";
+import { isToolOut, requireTool } from "./shared";
+import { insertTool, listActiveTools, listToolsByOwner, patchTool } from "../repositories/tools";
 
 type ToolInput = Pick<Doc<"tools">, "name" | "category" | "condition" | "description">;
 
@@ -26,29 +20,16 @@ const clean = (input: ToolInput) => ({
   description: cleanText(input.description, "Description", TEXT_LIMITS.toolDescription, false),
 });
 
-const isOut = (loan: Doc<"loans">) =>
-  loan.status === LOAN_STATUS.approved && loan.startDate <= today();
-
 const withStatus = async (ctx: QueryCtx, tool: Doc<"tools">) => ({
   ...tool,
-  status: (await listLoansForTool(ctx, tool._id)).some(isOut)
-    ? TOOL_STATUS.onLoan
-    : TOOL_STATUS.available,
+  status: (await isToolOut(ctx, tool._id)) ? TOOL_STATUS.onLoan : TOOL_STATUS.available,
 });
-
-export const requireTool = async (ctx: QueryCtx, id: Id<"tools">) => {
-  const tool = await getTool(ctx, id);
-  return tool && tool.deletedAt === undefined ? tool : fail(ERRORS.notFound);
-};
 
 const requireManageable = async (ctx: QueryCtx, id: Id<"tools">, allowAdmin: boolean) => {
   const [user, tool] = [await requireUser(ctx), await requireTool(ctx, id)];
   const allowed = tool.ownerId === user._id || (allowAdmin && user.role === ROLE.admin);
   return allowed ? { user, tool } : fail(ERRORS.forbidden);
 };
-
-export const isToolOut = async (ctx: QueryCtx, toolId: Id<"tools">) =>
-  (await listLoansForTool(ctx, toolId)).some(isOut);
 
 export const publicTools = async (ctx: QueryCtx) =>
   (await listActiveTools(ctx)).map(({ _id, name, category }) => ({ _id, name, category }));
@@ -90,5 +71,6 @@ export const updateTool = async (
 
 export const removeTool = async (ctx: MutationCtx, id: Id<"tools">) => {
   await requireManageable(ctx, id, true);
+  await cancelLoansForTool(ctx, id);
   await patchTool(ctx, id, { deletedAt: Date.now() });
 };

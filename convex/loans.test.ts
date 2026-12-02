@@ -1,0 +1,129 @@
+import { expect, test } from "vitest";
+import { api } from "./_generated/api";
+import { asUser, setup } from "./test.helpers";
+import { ROLE } from "../constants/roles";
+import { LOAN_STATUS, TOOL_STATUS } from "../constants/loans";
+
+const drill = {
+  name: "Drill",
+  category: "Power tools",
+  condition: "Good",
+  description: "",
+} as const;
+const day = (offset: number) =>
+  new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+
+const world = async () => {
+  const t = setup();
+  const lender = await asUser(t, "Lia");
+  const borrower = await asUser(t, "Bo");
+  const toolId = await lender.as.mutation(api.tools.create, drill);
+  const request = (who = borrower, startDate = day(1), endDate = day(3)) =>
+    who.as.mutation(api.loans.request, { toolId, startDate, endDate });
+  return { t, lender, borrower, toolId, request };
+};
+
+test("cannot request own tool", async () => {
+  const { lender, request } = await world();
+  await expect(request(lender)).rejects.toThrow("your own tool");
+});
+
+test("rejects invalid range", async () => {
+  const { request, borrower } = await world();
+  await expect(request(borrower, day(3), day(1))).rejects.toThrow("end date");
+  await expect(request(borrower, day(-2), day(1))).rejects.toThrow("past");
+  await expect(request(borrower, "tomorrow", day(1))).rejects.toThrow("date");
+});
+
+test("only lender can approve", async () => {
+  const { borrower, lender, request } = await world();
+  const id = await request();
+  await expect(borrower.as.mutation(api.loans.approve, { id })).rejects.toThrow("isn't yours");
+  await lender.as.mutation(api.loans.approve, { id });
+  const [loan] = await borrower.as.query(api.loans.myRequests, {});
+  expect(loan).toMatchObject({
+    status: LOAN_STATUS.approved,
+    toolName: "Drill",
+    lenderName: "Lia",
+  });
+});
+
+test("rejects overlapping approval", async () => {
+  const { t, lender, request } = await world();
+  const other = await asUser(t, "Oz");
+  const first = await request();
+  const second = await request(other, day(2), day(4));
+  await lender.as.mutation(api.loans.approve, { id: first });
+  await expect(lender.as.mutation(api.loans.approve, { id: second })).rejects.toThrow("overlap");
+});
+
+test("lender can decline pending", async () => {
+  const { lender, request } = await world();
+  const id = await request();
+  await lender.as.mutation(api.loans.decline, { id });
+  await expect(lender.as.mutation(api.loans.approve, { id })).rejects.toThrow("can't be changed");
+});
+
+test("borrower can cancel pending", async () => {
+  const { borrower, lender, request } = await world();
+  const id = await request();
+  await expect(lender.as.mutation(api.loans.cancel, { id })).rejects.toThrow("isn't yours");
+  await borrower.as.mutation(api.loans.cancel, { id });
+  const [loan] = await lender.as.query(api.loans.incoming, {});
+  expect(loan?.status).toBe(LOAN_STATUS.cancelled);
+});
+
+test("only lender can mark returned and only when approved", async () => {
+  const { borrower, lender, request } = await world();
+  const id = await request();
+  await expect(lender.as.mutation(api.loans.markReturned, { id })).rejects.toThrow(
+    "can't be changed",
+  );
+  await lender.as.mutation(api.loans.approve, { id });
+  await expect(borrower.as.mutation(api.loans.markReturned, { id })).rejects.toThrow("isn't yours");
+  await lender.as.mutation(api.loans.markReturned, { id });
+  const [loan] = await borrower.as.query(api.loans.myRequests, {});
+  expect(loan?.status).toBe(LOAN_STATUS.returned);
+});
+
+test("admin sees all loans, user cannot call all", async () => {
+  const { t, borrower, request } = await world();
+  await request();
+  const admin = await asUser(t, "Ada", ROLE.admin);
+  expect(await admin.as.query(api.loans.all, {})).toHaveLength(1);
+  await expect(borrower.as.query(api.loans.all, {})).rejects.toThrow("Only admins");
+});
+
+test("myRequests and incoming only return own loans", async () => {
+  const { t, request } = await world();
+  await request();
+  const stranger = await asUser(t, "Zed");
+  expect(await stranger.as.query(api.loans.myRequests, {})).toHaveLength(0);
+  expect(await stranger.as.query(api.loans.incoming, {})).toHaveLength(0);
+});
+
+test("tool shows on loan while an approved loan has started", async () => {
+  const { lender, request, borrower } = await world();
+  const id = await request(borrower, day(0), day(2));
+  await lender.as.mutation(api.loans.approve, { id });
+  const [tool] = await lender.as.query(api.tools.mine, {});
+  expect(tool?.status).toBe(TOOL_STATUS.onLoan);
+});
+
+test("remove blocked while on loan", async () => {
+  const { lender, request, borrower, toolId } = await world();
+  const id = await request(borrower, day(0), day(2));
+  await lender.as.mutation(api.loans.approve, { id });
+  await expect(lender.as.mutation(api.tools.remove, { id: toolId })).rejects.toThrow("lent out");
+});
+
+test("remove cancels upcoming loans", async () => {
+  const { lender, request, borrower, toolId } = await world();
+  const pending = await request(borrower, day(1), day(2));
+  const upcoming = await request(borrower, day(5), day(6));
+  await lender.as.mutation(api.loans.approve, { id: upcoming });
+  await lender.as.mutation(api.tools.remove, { id: toolId });
+  const loans = await borrower.as.query(api.loans.myRequests, {});
+  expect(loans.map((loan) => loan.status)).toEqual([LOAN_STATUS.cancelled, LOAN_STATUS.cancelled]);
+  expect(loans.map((loan) => loan._id).toSorted()).toEqual([pending, upcoming].toSorted());
+});

@@ -1,0 +1,33 @@
+import { v } from "convex/values";
+import { mutation, query } from "./_generated/server";
+import {
+  approveLoan,
+  borrowerLoans,
+  cancelLoan,
+  declineLoan,
+  everyLoan,
+  lenderLoans,
+  requestLoan,
+  returnLoan,
+} from "./services/loans";
+
+const byId = { id: v.id("loans") };
+
+export const request = mutation({
+  args: { toolId: v.id("tools"), startDate: v.string(), endDate: v.string() },
+  handler: requestLoan,
+});
+
+export const approve = mutation({ args: byId, handler: (ctx, { id }) => approveLoan(ctx, id) });
+
+export const decline = mutation({ args: byId, handler: (ctx, { id }) => declineLoan(ctx, id) });
+
+export const cancel = mutation({ args: byId, handler: (ctx, { id }) => cancelLoan(ctx, id) });
+
+export const markReturned = mutation({ args: byId, handler: (ctx, { id }) => returnLoan(ctx, id) });
+
+export const myRequests = query({ args: {}, handler: borrowerLoans });
+
+export const incoming = query({ args: {}, handler: lenderLoans });
+
+export const all = query({ args: {}, handler: everyLoan });
