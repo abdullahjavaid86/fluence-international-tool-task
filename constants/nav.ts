@@ -22,8 +22,6 @@ export const NAV_LINKS = [
 
 export const ADMIN_LINK = { href: PAGES.admin, label: "Admin" } as const;
 
-export const PROTECTED_ROUTES = ["/tools(.*)", "/my-(.*)", "/incoming(.*)", "/admin(.*)"];
-
 export const ADMIN_NAV = [
   { href: PAGES.admin, label: "Loans" },
   { href: PAGES.adminListings, label: "Listings" },

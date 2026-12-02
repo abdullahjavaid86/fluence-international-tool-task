@@ -1,11 +1,7 @@
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
-import { PROTECTED_ROUTES } from "@constants/nav";
+import { clerkMiddleware } from "@clerk/nextjs/server";
 
-const isProtected = createRouteMatcher(PROTECTED_ROUTES);
-
-export default clerkMiddleware(async (auth, request) => {
-  if (isProtected(request)) await auth.protect();
-});
+// Only attaches Clerk's auth context; access checks live in layouts and Convex functions.
+export default clerkMiddleware();
 
 export const config = {
   matcher: [

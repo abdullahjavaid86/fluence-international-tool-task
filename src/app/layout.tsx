@@ -12,7 +12,12 @@ export const metadata: Metadata = { title: APP_NAME, description: APP_DESCRIPTIO
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable} h-full antialiased`}>
+    // suppressHydrationWarning covers only <html> attributes that browser extensions inject.
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${display.variable} ${sans.variable} h-full antialiased`}
+    >
       <body className="flex min-h-full flex-col">
         <ClerkProvider>
           <AppProviders>{children}</AppProviders>
