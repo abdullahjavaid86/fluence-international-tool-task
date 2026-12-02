@@ -19,6 +19,12 @@
       {
         "allow": ["**/*.css"]
       }
+    ],
+    "no-underscore-dangle": [
+      "warn",
+      {
+        "allow": ["_id", "_creationTime"]
+      }
     ]
   },
   "ignorePatterns": ["convex/_generated/**", ".next/**", "next-env.d.ts"]
