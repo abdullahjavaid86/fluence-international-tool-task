@@ -8,7 +8,7 @@ description: Use when touching n8n/workflows, scripts/n8n-import.sh, convex/http
 ## Contract
 
 - HMAC-SHA256 hex over `${timestamp}.${rawBody}`. Headers `x-lendloop-signature` and `x-lendloop-timestamp`. Reject if more than 300s off. Secret: `LENDLOOP_HMAC_SECRET` (env in both Convex and n8n).
-- Convex → n8n: `webhooks.deliver` posts to `N8N_WEBHOOK_URL` (`/webhook/lendloop-loan-event`) with `{eventKey,event,loanId,recipient{email,firstName},toolName,startDate,endDate,status}`.
+- Convex → n8n: `webhooks.deliver` posts to `N8N_WEBHOOK_URL` (`/webhook/lendloop-loan-event`) with `{eventKey,event,loanId,recipient{email,firstName},actor{firstName},toolName,toolNameHtml,startDate,endDate,status}`. `actor` is the other person on the loan; `toolNameHtml` is pre-sanitized by Convex and is the only value inserted into email HTML unescaped.
 - n8n → Convex (`http://convex-backend:3211`): `GET /n8n/overdue-loans`, `POST /n8n/notifications {loanId,event}`, `POST /n8n/reminders {loanId,date,emailed}`, `POST /n8n/automation-errors {workflow,executionId,message}`.
 - Never add free text or recipient ids to write-backs. Convex derives recipients, copy and idempotency keys.
 

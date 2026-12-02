@@ -52,4 +52,4 @@ Take-home assignment for Fluence (step 1): a neighborhood tool-lending board. Ne
 
 ## Status
 
-All features in the spec are built and tested (68 tests). n8n end-to-end verified locally (notifications, emails, reminders, idempotent reruns, error workflow). Browser UI verification needs real Clerk keys.
+All features in the spec are built and tested (69 tests). n8n end-to-end verified locally (notifications, emails, reminders, idempotent reruns, error workflow). Browser UI verification needs real Clerk keys.

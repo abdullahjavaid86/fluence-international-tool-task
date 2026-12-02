@@ -50,7 +50,7 @@ If the email already exists, the user is promoted and the password is left alone
 
 ## How to test it
 
-**Automated:** `pnpm check` runs oxlint, oxfmt, `tsc` and 68 Vitest tests (Convex functions run in-memory with `convex-test`): RBAC, booking rules, overlap checks, reviews, HMAC signing/verification, signed HTTP endpoints, idempotent write-backs.
+**Automated:** `pnpm check` runs oxlint, oxfmt, `tsc` and 69 Vitest tests (Convex functions run in-memory with `convex-test`): RBAC, booking rules, overlap checks, reviews, HMAC signing/verification, signed HTTP endpoints, idempotent write-backs.
 
 **By hand (two browsers or one normal + one private window):**
 
@@ -153,10 +153,10 @@ A tool can have many future bookings. Approval fails if the dates overlap anothe
 - **HMAC both directions.** HMAC-SHA256 over `` `${timestamp}.${rawBody}` `` in `x-lendloop-signature` + `x-lendloop-timestamp`. Receivers recompute it, compare in constant time and reject timestamps more than 5 minutes off (replay protection). n8n verifies against the raw request bytes, not re-serialized JSON.
 - **Secrets only in env / n8n credentials.** The SMTP credential is generated inside the n8n container from its env at import time and stored encrypted by n8n (`N8N_ENCRYPTION_KEY`). Workflow JSON references credentials by id only. `.env` is git-ignored; `setup.sh` generates random secrets.
 - **Trade-off:** n8n Code nodes read `LENDLOOP_HMAC_SECRET` via `$env` (`N8N_BLOCK_ENV_ACCESS_IN_NODE=false`), because n8n credentials can't feed a Code node. Anyone who can edit workflows can read env vars; in production I'd restrict n8n editor access or move signing into a custom credential/node.
-- **Minimal payloads.** The webhook carries only what one notification needs: event, loan id, recipient email + first name, tool name, dates, status. No user ids of the other party, no notes, no roles. The overdue endpoint returns the same minimal shape.
+- **Minimal payloads.** The webhook carries only what one notification needs: event, loan id, recipient email + first name, the other person's first name (so emails say "Bo wants to borrow…"), tool name (plain and pre-sanitized HTML), dates, status. First names never fall back to an email address. No user ids of the other party, no notes, no roles. The overdue endpoint returns the same minimal shape.
 - **n8n can't choose what's written.** Write-backs send only `{loanId, event}` or `{loanId, date, emailed}`. Convex derives the recipient, the notification text and the idempotency key itself, so a leaked secret still can't write arbitrary text to arbitrary users.
 - **Public page** shows tool name, category and average ratings only. No owner names or review notes. Platform feedback notes are admin-only. Admin member lists don't expose Clerk ids.
-- **Input validation** at every boundary: Convex validators (categories and conditions are literal unions), text length limits, star range, real calendar dates (Feb 30 is rejected); zod on HTTP bodies, malformed ids get a 404 instead of a 500. Tool names render as HTML in the app, limited to bare `<b>`, `<strong>`, `<i>`, `<em>` and `<u>`: everything is escaped first, then only those exact tags are restored, so no attributes, scripts or other tags survive (`convex/lib/richText.ts`). Plain-text outputs (in-app notifications, n8n payloads, email subjects) strip those tags; emails escape all user text.
+- **Input validation** at every boundary: Convex validators (categories and conditions are literal unions), text length limits, star range, real calendar dates (Feb 30 is rejected); zod on HTTP bodies, malformed ids get a 404 instead of a 500. Tool names render as HTML in the app, limited to bare `<b>`, `<strong>`, `<i>`, `<em>` and `<u>`: everything is escaped first, then only those exact tags are restored, so no attributes, scripts or other tags survive (`convex/lib/richText.ts`). Plain-text outputs (in-app notifications, n8n payloads, email subjects) strip those tags; emails render the same limited HTML (Convex sends a pre-sanitized `toolNameHtml`) and escape every other user value.
 
 ## Reliability
 
