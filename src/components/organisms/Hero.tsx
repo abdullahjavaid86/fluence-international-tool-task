@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useQuery } from "convex/react";
 import { Show, SignInButton } from "@clerk/nextjs";
 import { api } from "@convex/_generated/api";
-import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE } from "@constants/app";
+import { APP_DESCRIPTION, APP_TAGLINE } from "@constants/app";
 import { COPY } from "@constants/copy";
 import { PAGES } from "@constants/nav";
 import { Button } from "../atoms/Button";
@@ -14,12 +14,11 @@ export const Hero = () => {
   const platform = useQuery(api.reviews.platformSummary);
   return (
     <section className="pegboard border-b border-line">
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-16 sm:py-24">
-        <p className="font-display text-lg font-bold">{APP_NAME}</p>
-        <h1 className="max-w-3xl font-display text-5xl leading-[1.02] font-extrabold tracking-tight sm:text-7xl">
+      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-14 sm:px-6 sm:py-24">
+        <h1 className="max-w-3xl font-display text-4xl leading-[1.04] font-extrabold tracking-tight text-balance sm:text-6xl lg:text-7xl">
           {APP_TAGLINE}
         </h1>
-        <p className="max-w-xl text-lg text-ink-soft">{APP_DESCRIPTION}</p>
+        <p className="max-w-xl text-base text-pretty text-ink-soft sm:text-lg">{APP_DESCRIPTION}</p>
         {platform?.average != null && (
           <p className="flex items-center gap-2 text-sm">
             <Stars value={platform.average} />

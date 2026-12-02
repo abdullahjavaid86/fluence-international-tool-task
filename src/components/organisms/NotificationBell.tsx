@@ -37,7 +37,7 @@ export const NotificationBell = () => {
         )}
       </button>
       {open && (
-        <div className="absolute right-0 z-20 mt-2 w-80 rounded-lg border border-line bg-panel p-3 shadow-lg">
+        <div className="absolute right-0 z-40 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-line bg-panel p-3 shadow-xl">
           <div className="mb-2 flex items-center justify-between">
             <span className="font-display font-semibold">{COPY.notificationsTitle}</span>
             {unread > 0 && (

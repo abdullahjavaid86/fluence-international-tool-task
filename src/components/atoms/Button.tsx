@@ -17,7 +17,7 @@ export const Button = ({
 }: Props) => (
   <button
     type={type}
-    className={`rounded-md px-4 py-2 text-sm font-semibold disabled:opacity-50 ${VARIANTS[variant]} ${className}`}
+    className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]} ${className}`}
     {...props}
   />
 );
