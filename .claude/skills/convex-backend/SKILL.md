@@ -20,6 +20,7 @@ Avoid import cycles between services: shared helpers go in `services/shared.ts`.
 - Don't export what nothing imports. One-line comments only for "why".
 - Anything n8n writes must be idempotent: derive an `eventKey` server-side and upsert (`recordEvent`, `insertNotificationOnce`).
 - Return explicit field picks, never `...doc` spreads, so internal ids stay server-side. n8n-facing mutations take raw string ids and use `ctx.db.normalizeId`.
+- List queries take `pagedArgs` and return `mapPage(await page…(...), map)`; use a search index when `searchTerm(search)` is set. New searchable fields need a schema `searchIndex` and, for existing rows, a step in `migrations:backfillSearchText`.
 - Public queries must return minimal fields. The public page never gets owner identity or notes.
 
 ## Tests (TDD)

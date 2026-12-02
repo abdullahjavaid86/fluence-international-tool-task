@@ -50,7 +50,7 @@ If the email already exists, the user is promoted and the password is left alone
 
 ## How to test it
 
-**Automated:** `pnpm check` runs oxlint, oxfmt, `tsc` and 80 Vitest tests (Convex functions run in-memory with `convex-test`): RBAC, booking rules, overlap checks, reviews, HMAC signing/verification, signed HTTP endpoints, idempotent write-backs.
+**Automated:** `pnpm check` runs oxlint, oxfmt, `tsc` and 85 Vitest tests (Convex functions run in-memory with `convex-test`): RBAC, booking rules, overlap checks, reviews, HMAC signing/verification, signed HTTP endpoints, idempotent write-backs.
 
 **By hand (two browsers or one normal + one private window):**
 
@@ -59,7 +59,8 @@ If the email already exists, the user is promoted and the password is left alone
 3. Lia gets a bell notification and an email in Mailpit. Click the notification (or open _Incoming requests_) and approve it, optionally adding a note for Bo. Both sides see the address and both notes on the loan card.
 4. Bo gets an "approved" notification + email. Lia clicks _Mark as returned_.
 5. Bo reviews lender, tool and platform in one form; Lia rates Bo. Ratings appear on tool tags, including on the public page.
-6. Sign in as the admin: remove a listing, mark Lia as Trusted Lender, view all loans, automation failures and platform feedback.
+6. Sign in as the admin and open **Admin** (`/admin`): a separate dashboard with its own sidebar and searchable, paginated tables for loans, listings, members, automation failures and platform feedback. Remove a listing, mark Lia as Trusted Lender. A normal user who opens `/admin` is sent back with a notice.
+7. Every list has search; app lists load more on demand and admin tables page with Previous/Next. The whole app works down to phone width (mobile menu, scrollable chips and tables, full-width dialogs).
 
 **Overdue reminders:** in n8n open _LendLoop - Overdue reminders_ and click _Execute workflow_ (the "Run now" trigger), or from the CLI:
 
@@ -126,7 +127,8 @@ convex/
   http.ts       signed endpoints for n8n
   webhooks.ts   outbound signed webhook with retries
 src/
-  app/          routes (pages compose organisms)
+  app/(app)     public + signed-in pages with the site header; (protected) gates sign-in on the server
+  app/(admin)   admin dashboard: own layout (sidebar), server sign-in gate + admin role redirect
   components/   atoms → molecules → organisms → templates (atomic design)
   hooks/ lib/   useAuthedQuery, useAction, time and error helpers
 n8n/workflows/  exported workflow JSON (no secrets)
@@ -148,6 +150,10 @@ A tool can have many future bookings. Approval fails if the dates overlap anothe
 
 ---
 
+### Search and pagination
+
+Every list query takes `{ search?, paginationOpts }` and returns a Convex page (cursor-based, so it scales). Tools search by name (Convex full-text index, combinable with the category or owner filter); loans by tool and people names; members by name or email; failures and feedback by text. Loans and users keep a denormalized `searchText` field for this; `migrations:backfillSearchText` fills it for older rows and runs on every deploy (idempotent).
+
 ## Security and data-minimization decisions
 
 - **HMAC both directions.** HMAC-SHA256 over `` `${timestamp}.${rawBody}` `` in `x-lendloop-signature` + `x-lendloop-timestamp`. Receivers recompute it, compare in constant time and reject timestamps more than 5 minutes off (replay protection). n8n verifies against the raw request bytes, not re-serialized JSON.
@@ -167,6 +173,11 @@ A tool can have many future bookings. Approval fails if the dates overlap anothe
 - **Email at most once:** the notification write-back answers `created: true|false`; n8n only emails when it is new, so replays inside the 5-minute window and Convex retries never send a second email. One SMTP outage shows up as one failure row.
 - **Partial failures:** if some reminder emails fail, every loan still gets its in-app reminder written back (`emailed: false`), then the run fails on purpose so the error workflow records it. A re-run the same day won't email loans that were already reminded.
 - **Activity on loans (bonus):** each loan card shows its latest automation events, for example "Notification sent 2 hours ago" and "Reminder sent 2 days ago".
+
+## Troubleshooting
+
+- **Hydration warning or a page that shows old code in Docker dev:** Turbopack inside the container can miss file moves on the mounted folder. Run `docker compose restart app`.
+- **Convex dashboard asks for a key:** paste `CONVEX_SELF_HOSTED_ADMIN_KEY` from `.env`.
 
 ## What I'd change for production
 

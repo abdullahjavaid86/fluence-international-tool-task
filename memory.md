@@ -28,6 +28,8 @@ Take-home assignment for Fluence (step 1): a neighborhood tool-lending board. Ne
 - Roles live in Convex `users.role`; new users are `user`; admins come only from `pnpm create-admin <email> <password> [--update-password]`.
 - Users sync via the `users.syncMe` action, which loads name and primary email from Clerk's Backend API (`CLERK_SECRET_KEY` in Convex env); the Clerk Convex token has no name/email claims.
 - Booking requests carry a required address and optional borrower note (request modal); approval takes an optional lender note (approve modal). These are shown on loan cards only, never sent to n8n.
+- Routes: `src/app/(app)` (header; `(protected)` server-gates sign-in via `RequireSignIn`) and `src/app/(admin)/admin/*` (own `AdminShell` sidebar, one route per table). `proxy.ts` only runs `clerkMiddleware()`.
+- Every list is paginated + searchable: Convex `pagedArgs` (`paginationOpts`, `search`) → repositories `page*` (search index when searching, newest-first otherwise). Loans/users carry `searchText`; `migrations:backfillSearchText` runs on deploy. App lists use `useLoadMoreList` + `PagedList`; admin tables use `usePagedTable` + `DataTable` (Prev/Next cursor stack).
 - Non-admins opening `/admin` are redirected to `/tools` with a toast; Convex still enforces admin checks.
 - Notifications have an `href` (lender → /incoming, borrower → /my-requests); clicking one marks it read. The panel closes on outside click/Escape (`useDismiss`).
 - Booking: borrowers cancel only pending requests; many future bookings per tool; approval rejects overlap with approved loans; max 30 days; removal blocked while lent out; pending requests are cancelled; future approved bookings are cancelled only with `cancelApprovedBookings: true` (the confirm dialog lists them). Destructive actions use `ConfirmButton` (modal).
@@ -56,4 +58,4 @@ Take-home assignment for Fluence (step 1): a neighborhood tool-lending board. Ne
 
 ## Status
 
-All features in the spec are built and tested (80 tests). n8n end-to-end verified locally (notifications, emails, reminders, idempotent reruns, error workflow). Browser UI verification needs real Clerk keys.
+All features in the spec are built and tested (85 tests). n8n end-to-end verified locally (notifications, emails, reminders, idempotent reruns, error workflow). Browser UI verification needs real Clerk keys.
