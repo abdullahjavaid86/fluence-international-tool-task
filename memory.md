@@ -36,6 +36,7 @@ Take-home assignment for Fluence (step 1): a neighborhood tool-lending board. Ne
 - Signature: HMAC-SHA256 hex of `${timestamp}.${rawBody}`, headers `x-lendloop-signature` and `x-lendloop-timestamp`, 300s skew, shared `LENDLOOP_HMAC_SECRET`.
 - Outbound: `emitLoanEvent` → scheduled `webhooks.deliver` → POST `N8N_WEBHOOK_URL`, retries 5s/30s/2min → `webhook_failed` event.
 - Inbound (`convex/http.ts`, port 3211): `GET /n8n/overdue-loans`, `POST /n8n/notifications {loanId,event}`, `POST /n8n/reminders {loanId,date,emailed}`, `POST /n8n/automation-errors {workflow,executionId,message}`. Convex derives recipients, copy and idempotency keys.
+- Email failures in the Send email sub-workflow go to an error branch (`emailed:false`); callers write back first, then throw so the error workflow reports it.
 - Idempotency keys: `loanId:event`, `loanId:reminder:YYYY-MM-DD`, `workflow:<executionId>`. The overdue endpoint skips loans reminded today.
 
 ## Gotchas learned
@@ -48,4 +49,4 @@ Take-home assignment for Fluence (step 1): a neighborhood tool-lending board. Ne
 
 ## Status
 
-All features in the spec are built and tested (58 tests). n8n end-to-end verified locally (notifications, emails, reminders, idempotent reruns, error workflow). Browser UI verification needs real Clerk keys.
+All features in the spec are built and tested (59 tests). n8n end-to-end verified locally (notifications, emails, reminders, idempotent reruns, error workflow). Browser UI verification needs real Clerk keys.

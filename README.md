@@ -50,7 +50,7 @@ If the email already exists, the user is promoted and the password is left alone
 
 ## How to test it
 
-**Automated:** `pnpm check` runs oxlint, oxfmt, `tsc` and 58 Vitest tests (Convex functions run in-memory with `convex-test`): RBAC, booking rules, overlap checks, reviews, HMAC signing/verification, signed HTTP endpoints, idempotent write-backs.
+**Automated:** `pnpm check` runs oxlint, oxfmt, `tsc` and 59 Vitest tests (Convex functions run in-memory with `convex-test`): RBAC, booking rules, overlap checks, reviews, HMAC signing/verification, signed HTTP endpoints, idempotent write-backs.
 
 **By hand (two browsers or one normal + one private window):**
 
@@ -163,6 +163,7 @@ A tool can have many future bookings. Approval fails if the dates overlap anothe
 - **Retries:** Convex → n8n webhook (3 retries with backoff). Every n8n HTTP and email node uses `retryOnFail` (3 tries, 5s apart).
 - **Idempotency:** notifications are unique per `eventKey` (`loanId:event`); reminders per `loanId:reminder:YYYY-MM-DD`; workflow errors per execution id. The overdue endpoint also skips loans already reminded today, so re-running the workflow never emails twice.
 - **No silent failures:** every workflow has _LendLoop - Error handler_ as its error workflow, which reports to Convex (`workflow_failed`). Exhausted webhook retries are recorded as `webhook_failed`. Both appear in the admin _Automation failures_ tab and as red entries on the loan card.
+- **Partial failures:** if some reminder emails fail, every loan still gets its in-app reminder written back (`emailed: false`), then the run fails on purpose so the error workflow records it. A re-run the same day won't email loans that were already reminded.
 - **Activity on loans (bonus):** each loan card shows its latest automation events, for example "Notification sent 2 hours ago" and "Reminder sent 2 days ago".
 
 ## What I'd change for production

@@ -21,6 +21,8 @@ description: Use when touching n8n/workflows, scripts/n8n-import.sh, convex/http
 | `lendloopSendMail` | Send email              | sub-workflow; single email template (Render email Code node); skips if `SMTP_ENABLED != true` |
 | `lendloopErrorWf1` | Error handler           | error trigger → POST automation-errors                                                        |
 
+The Send email node uses `onError: continueErrorOutput`; callers write back first, then a "Fail on email error(s)" Code node throws so failures still reach the error workflow. Code nodes must return plain `{ json }` items (returning `$input.all()` directly fails in n8n 2.x task runners).
+
 All main workflows set `settings.errorWorkflow = lendloopErrorWf1`; HTTP and email nodes use `retryOnFail` (3 tries, 5s).
 
 ## Editing
