@@ -78,6 +78,8 @@ export const COPY = {
   notificationsEmpty: "You're all caught up.",
   markAllRead: "Mark all as read",
   adminTitle: "Admin",
+  unauthorized: "You don't have access to that page.",
+  dismiss: "Dismiss",
   adminTabs: {
     loans: "All loans",
     tools: "All listings",

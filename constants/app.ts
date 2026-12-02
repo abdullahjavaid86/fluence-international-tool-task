@@ -8,3 +8,4 @@ export const TEXT_LIMITS = {
   loanNote: 500,
 } as const;
 export const RICH_TEXT_TAGS = ["b", "strong", "i", "em", "u"] as const;
+export const TOAST_DURATION_MS = 5_000;
