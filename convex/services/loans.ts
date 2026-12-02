@@ -1,4 +1,5 @@
 import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { toPlainText } from "../lib/richText";
 import type { Doc, Id } from "../_generated/dataModel";
 import { ERRORS } from "../../constants/errors";
 import {
@@ -179,7 +180,7 @@ export const overdueLoans = async (ctx: QueryCtx) => {
         return {
           loanId: loan._id,
           recipient: { email: borrower?.email ?? "", firstName: firstName(borrower?.name ?? "") },
-          toolName: tool?.name ?? "",
+          toolName: toPlainText(tool?.name ?? ""),
           endDate: loan.endDate,
           daysOverdue: daysBetween(loan.endDate, today()),
         };

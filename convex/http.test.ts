@@ -174,3 +174,14 @@ test("malformed loan id returns 404, not 500", async () => {
     (await post(t, HTTP_ROUTES.reminders, { loanId: "nope", date: day(0), emailed: false })).status,
   ).toBe(404);
 });
+
+test("in-app notification text uses the plain-text tool name", async () => {
+  const { t, lender, loanId } = await world();
+  await t.run(async (ctx) => {
+    const loan = await ctx.db.get("loans", loanId);
+    await ctx.db.patch("tools", loan!.toolId, { name: "Cordless <b>Drill</b>" });
+  });
+  await post(t, HTTP_ROUTES.notifications, { loanId, event: "requested" });
+  const [note] = await lender.as.query(api.notifications.list, {});
+  expect(note?.body).toBe("Someone wants to borrow your Cordless Drill.");
+});

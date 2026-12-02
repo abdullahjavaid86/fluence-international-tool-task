@@ -1,4 +1,5 @@
 import type { MutationCtx } from "../_generated/server";
+import { toPlainText } from "../lib/richText";
 import type { Id } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
 import type { LOAN_EVENT } from "../../constants/loans";
@@ -29,7 +30,7 @@ export const emitLoanEvent = async (ctx: MutationCtx, loanId: Id<"loans">, event
     event,
     loanId,
     recipient: { email: recipient.email, firstName: firstName(recipient.name) },
-    toolName: tool.name,
+    toolName: toPlainText(tool.name),
     startDate: loan.startDate,
     endDate: loan.endDate,
     status: loan.status,

@@ -1,4 +1,5 @@
 import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { toPlainText } from "../lib/richText";
 import type { Id } from "../_generated/dataModel";
 import { AUTOMATION_KIND, AUTOMATION_STATUS } from "../../constants/automation";
 import { LOAN_EVENT } from "../../constants/loans";
@@ -23,7 +24,7 @@ const notify = async (ctx: MutationCtx, rawLoanId: string, event: LoanEvent, eve
   const loan = loanId && (await getLoan(ctx, loanId));
   if (!loan) return NOT_FOUND;
   const tool = await getTool(ctx, loan.toolId);
-  const copy = NOTIFICATION_COPY[event](tool?.name ?? "tool");
+  const copy = NOTIFICATION_COPY[event](toPlainText(tool?.name ?? "tool"));
   const userId = loan[EVENT_RECIPIENT[event]];
   const created = await insertNotificationOnce(ctx, {
     userId,

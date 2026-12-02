@@ -104,3 +104,17 @@ test("failed delivery retries then records a failure", async () => {
     { loanId, kind: AUTOMATION_KIND.webhookFailed, status: AUTOMATION_STATUS.failed },
   ]);
 });
+
+test("webhook payload uses the plain-text tool name", async () => {
+  const calls = stubFetch();
+  const t = setup();
+  const lender = await asUser(t, "Lia");
+  const borrower = await asUser(t, "Bo");
+  const toolId = await lender.as.mutation(api.tools.create, {
+    ...drill,
+    name: "Cordless <b>Drill</b>",
+  });
+  await borrower.as.mutation(api.loans.request, { toolId, startDate: day(1), endDate: day(2) });
+  await t.finishAllScheduledFunctions(vi.runAllTimers);
+  expect(bodies(calls)[0].toolName).toBe("Cordless Drill");
+});
