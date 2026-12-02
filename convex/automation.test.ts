@@ -92,10 +92,14 @@ test("approve notifies the borrower", async () => {
   const { t, lender, loanId } = await world();
   await lender.as.mutation(api.loans.approve, { id: loanId });
   await t.finishAllScheduledFunctions(vi.runAllTimers);
-  expect(bodies(calls).map((body) => [body.event, body.recipient.firstName])).toEqual([
-    ["requested", "Lia"],
-    ["approved", "Bo"],
-  ]);
+  // Deliveries are independent scheduled jobs, so their order is not guaranteed.
+  expect(bodies(calls).map((body) => [body.event, body.recipient.firstName])).toEqual(
+    expect.arrayContaining([
+      ["requested", "Lia"],
+      ["approved", "Bo"],
+    ]),
+  );
+  expect(calls).toHaveLength(2);
 });
 
 test("failed delivery retries then records a failure", async () => {
