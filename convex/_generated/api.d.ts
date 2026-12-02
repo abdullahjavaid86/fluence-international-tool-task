@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as admin from "../admin.js";
 import type * as automation from "../automation.js";
 import type * as http from "../http.js";
 import type * as integrations from "../integrations.js";
@@ -26,6 +27,7 @@ import type * as repositories_reviews from "../repositories/reviews.js";
 import type * as repositories_tools from "../repositories/tools.js";
 import type * as repositories_users from "../repositories/users.js";
 import type * as reviews from "../reviews.js";
+import type * as services_admin from "../services/admin.js";
 import type * as services_automation from "../services/automation.js";
 import type * as services_loans from "../services/loans.js";
 import type * as services_notifications from "../services/notifications.js";
@@ -45,6 +47,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  admin: typeof admin;
   automation: typeof automation;
   http: typeof http;
   integrations: typeof integrations;
@@ -63,6 +66,7 @@ declare const fullApi: ApiFromModules<{
   "repositories/tools": typeof repositories_tools;
   "repositories/users": typeof repositories_users;
   reviews: typeof reviews;
+  "services/admin": typeof services_admin;
   "services/automation": typeof services_automation;
   "services/loans": typeof services_loans;
   "services/notifications": typeof services_notifications;

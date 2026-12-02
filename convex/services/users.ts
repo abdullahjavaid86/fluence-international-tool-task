@@ -1,8 +1,8 @@
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { ROLE } from "../../constants/roles";
 import { ERRORS } from "../../constants/errors";
-import { findUserByClerkId, insertUser, listUsers, patchUser } from "../repositories/users";
-import { getCurrentUser, requireAdmin } from "../lib/auth";
+import { findUserByClerkId, insertUser, patchUser } from "../repositories/users";
+import { getCurrentUser } from "../lib/auth";
 import { fail } from "../lib/errors";
 
 type Profile = { clerkId: string; email: string; name: string };
@@ -35,9 +35,4 @@ export const currentProfile = async (ctx: QueryCtx) => {
       isTrustedLender: user.isTrustedLender,
     }
   );
-};
-
-export const usersForAdmin = async (ctx: QueryCtx) => {
-  await requireAdmin(ctx);
-  return await listUsers(ctx);
 };

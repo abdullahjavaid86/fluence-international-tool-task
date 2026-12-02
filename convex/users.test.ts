@@ -21,10 +21,10 @@ test("me returns null when signed out", async () => {
   expect(await setup().query(api.users.me, {})).toBeNull();
 });
 
-test("listUsers rejects non-admin", async () => {
+test("members rejects non-admin", async () => {
   const t = setup();
   const user = await asUser(t);
-  await expect(user.as.query(api.users.listUsers, {})).rejects.toThrow("Only admins");
+  await expect(user.as.query(api.admin.members, {})).rejects.toThrow("Only admins");
 });
 
 test("makeAdmin promotes existing user", async () => {
